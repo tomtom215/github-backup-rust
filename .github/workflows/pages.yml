@@ -29,7 +29,7 @@ jobs:
         # Same versions as the `book` job in ci.yml.  book.toml enables
         # [output.linkcheck], so mdbook-linkcheck must be installed or the
         # build fails with "The command `mdbook-linkcheck` wasn't found".
-        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
+        uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: mdbook@0.4.52,mdbook-linkcheck@0.7.7
 
