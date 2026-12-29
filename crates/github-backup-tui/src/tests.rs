@@ -9,7 +9,7 @@
 
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
 
-use crate::app::{handle_backup_event, handle_key_dispatch, App, InitialConfig};
+use crate::app::{App, InitialConfig, handle_backup_event, handle_key_dispatch};
 use crate::event::BackupEvent;
 use crate::state::{CloneTypeForm, Outcome, RepoStatus, ResultsState, RunState, RunStatus, Screen};
 
@@ -102,7 +102,7 @@ fn modal_blocks_screen_switch() {
     let mut app = make_app();
     app.modal_error = Some("error".into());
     press(&mut app, KeyCode::Char('2')); // would normally go to Configure
-                                         // The modal should have been dismissed but screen unchanged
+    // The modal should have been dismissed but screen unchanged
     assert!(app.modal_error.is_none());
     assert_eq!(app.screen, Screen::Dashboard); // still Dashboard
 }

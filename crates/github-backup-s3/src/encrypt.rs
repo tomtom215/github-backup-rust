@@ -69,8 +69,8 @@ use std::io::{self, Read, Seek, SeekFrom, Write};
 
 use aead_stream::{DecryptorBE32, EncryptorBE32, StreamBE32};
 use aes_gcm::{
-    aead::{Aead, KeyInit},
     Aes256Gcm, Key, Nonce,
+    aead::{Aead, KeyInit},
 };
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
@@ -293,10 +293,11 @@ pub fn decrypt_to<R: Read + Seek, W: Write>(
 ) -> Result<u64, S3Error> {
     let mut header = Vec::with_capacity(HEADER_LEN);
     fill(&mut input, &mut header, HEADER_LEN)?;
-    if header.len() == HEADER_LEN && header.starts_with(&MAGIC) {
-        if let Some(written) = decrypt_v1_to(key, &header[MAGIC.len()..], &mut input, output)? {
-            return Ok(written);
-        }
+    if header.len() == HEADER_LEN
+        && header.starts_with(&MAGIC)
+        && let Some(written) = decrypt_v1_to(key, &header[MAGIC.len()..], &mut input, output)?
+    {
+        return Ok(written);
     }
     input.seek(SeekFrom::Start(0))?;
     let mut blob = Vec::new();

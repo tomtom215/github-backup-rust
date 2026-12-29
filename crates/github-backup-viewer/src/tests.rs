@@ -7,11 +7,11 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::html::unseg;
 use crate::site::MARKER;
-use crate::{render_site, RenderError, RenderOptions};
+use crate::{RenderError, RenderOptions, render_site};
 
 const XSS_TITLE: &str = "<script>alert('title')</script>";
 const XSS_USER: &str = "\"><img src=x onerror=alert(1)>";

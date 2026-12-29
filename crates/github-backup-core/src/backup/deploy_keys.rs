@@ -139,8 +139,10 @@ mod tests {
         .await
         .expect("backup_deploy_keys");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/deploy_keys.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/deploy_keys.json"))
+                .is_some()
+        );
     }
 }

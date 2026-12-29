@@ -5,9 +5,9 @@
 //! and [`super::rewrite_host`].
 
 use super::*;
-use crate::git::{test_support::SpyGitRunner, CloneOptions};
+use crate::git::{CloneOptions, test_support::SpyGitRunner};
 use crate::storage::test_support::MemStorage;
-use github_backup_types::{config::BackupOptions, user::User, Raw, Repository};
+use github_backup_types::{Raw, Repository, config::BackupOptions, user::User};
 use std::path::PathBuf;
 
 fn make_repo(name: &str, private: bool, fork: bool) -> Raw<Repository> {

@@ -68,7 +68,7 @@ use github_backup_types::config::BackupOptions;
 
 use crate::manifest::lower_hex;
 use crate::{
-    backup::{json_u64, Outcome},
+    backup::{Outcome, json_u64},
     error::CoreError,
     storage::{PendingFile, Storage},
 };
@@ -855,13 +855,17 @@ mod tests {
             index[in_release].file,
             Some(crate::manifest::sha256_hex(b"r"))
         );
-        assert!(index[LOG]
-            .file
-            .as_deref()
-            .is_some_and(|f| f.ends_with(".log")));
-        assert!(storage
-            .get(&meta("attachments/.incoming.part-0-0"))
-            .is_none());
+        assert!(
+            index[LOG]
+                .file
+                .as_deref()
+                .is_some_and(|f| f.ends_with(".log"))
+        );
+        assert!(
+            storage
+                .get(&meta("attachments/.incoming.part-0-0"))
+                .is_none()
+        );
         // The stored JSON is not touched.
         assert_eq!(
             storage.get(&meta("issues.json")),

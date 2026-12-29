@@ -711,9 +711,11 @@ async fn a_repository_named_like_a_path_is_refused_not_cloned() {
         "the safe repository is still backed up"
     );
     assert_eq!(stats.failure_count(), 1, "{:?}", stats.failures());
-    assert!(stats.failures()[0]
-        .message
-        .contains("not a safe directory name"));
+    assert!(
+        stats.failures()[0]
+            .message
+            .contains("not a safe directory name")
+    );
     let urls: Vec<String> = git.recorded_calls().into_iter().map(|c| c.url).collect();
     assert_eq!(urls.len(), 1, "{urls:?}");
     assert!(urls[0].ends_with("/fine.git"));
@@ -832,9 +834,11 @@ async fn a_checkpoint_of_a_run_with_other_options_is_not_resumed() {
 
     assert_eq!(stats.repos_skipped(), 0);
     assert_eq!(git.recorded_calls().len(), 2, "a is backed up again");
-    assert!(storage
-        .get(&meta(root.path(), "a", "issues.json"))
-        .is_some());
+    assert!(
+        storage
+            .get(&meta(root.path(), "a", "issues.json"))
+            .is_some()
+    );
 
     // Concurrency does not change the work, so it does not change the print.
     let wider = engine_with(
@@ -1428,9 +1432,11 @@ async fn a_failed_run_for_the_repository_is_not_built_on() {
             .expect("issues"),
     )
     .expect("json");
-    assert!(issues
-        .as_array()
-        .expect("array")
-        .iter()
-        .any(|i| i["number"] == 7));
+    assert!(
+        issues
+            .as_array()
+            .expect("array")
+            .iter()
+            .any(|i| i["number"] == 7)
+    );
 }

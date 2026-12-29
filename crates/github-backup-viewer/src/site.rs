@@ -7,7 +7,7 @@
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
-use crate::html::{seg, unseg, Page};
+use crate::html::{Page, seg, unseg};
 use crate::json::Warnings;
 
 /// The file that marks a directory as a rendered site.  An existing site

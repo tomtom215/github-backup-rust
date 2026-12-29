@@ -6,15 +6,15 @@
 //! Only the JSON data covered by the manifest is checked; git mirrors are not.
 
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
     text::{Line, Span},
     widgets::{Block, Borders, Paragraph, Wrap},
-    Frame,
 };
 
 use super::util::{fit, fit_tail, hint_lines};
-use crate::state::{ConfigState, VerifyState, VERIFY_LIST_CAP};
+use crate::state::{ConfigState, VERIFY_LIST_CAP, VerifyState};
 use crate::theme;
 
 pub fn render(frame: &mut Frame, verify: &VerifyState, cfg: &ConfigState, area: Rect) {

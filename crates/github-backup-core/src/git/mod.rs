@@ -1633,11 +1633,13 @@ mod credential_tests {
             vec!["init", "--bare", "-q", d],
             vec!["-C", d, "remote", "add", "origin", &url],
         ] {
-            assert!(Command::new("git")
-                .args(&args)
-                .status()
-                .expect("git")
-                .success());
+            assert!(
+                Command::new("git")
+                    .args(&args)
+                    .status()
+                    .expect("git")
+                    .success()
+            );
         }
         let result = ProcessGitRunner::new()
             .mirror_clone(&url, &dest, &authed())

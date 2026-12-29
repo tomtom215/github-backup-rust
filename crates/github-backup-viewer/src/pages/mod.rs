@@ -28,7 +28,7 @@ use url::Url;
 use crate::html::seg;
 use crate::json::{self, s, u};
 use crate::markdown::{self, Links};
-use crate::site::{io, RenderError, Site};
+use crate::site::{RenderError, Site, io};
 
 /// Renders every page; returns the number of repositories.
 pub(crate) fn render_all(site: &Site) -> Result<usize, RenderError> {
@@ -292,15 +292,17 @@ pub(crate) fn parallel<T: Sync>(
     std::thread::scope(|scope| {
         let workers: Vec<_> = (0..threads)
             .map(|_| {
-                scope.spawn(|| loop {
-                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let Some(item) = items.get(i) else {
-                        return Ok(());
-                    };
-                    if let Err(e) = f(item) {
-                        // Stop the others too.
-                        next.store(items.len(), std::sync::atomic::Ordering::Relaxed);
-                        return Err(e);
+                scope.spawn(|| {
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(item) = items.get(i) else {
+                            return Ok(());
+                        };
+                        if let Err(e) = f(item) {
+                            // Stop the others too.
+                            next.store(items.len(), std::sync::atomic::Ordering::Relaxed);
+                            return Err(e);
+                        }
                     }
                 })
             })

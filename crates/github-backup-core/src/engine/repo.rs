@@ -33,7 +33,7 @@ use super::incremental::RepoSince;
 use super::steps::{RunControl, Steps};
 use crate::{
     backup::{
-        actions::backup_actions, all_json, attachments::backup_attachments,
+        Outcome, actions::backup_actions, all_json, attachments::backup_attachments,
         branches::backup_branches, collaborators::backup_collaborators,
         commit_comments::backup_commit_comments, deploy_keys::backup_deploy_keys,
         discussion::backup_discussions, environments::backup_environments, hooks::backup_hooks,
@@ -41,7 +41,7 @@ use crate::{
         merge::unchanged_since, milestones::backup_milestones, pull_request::backup_pull_requests,
         refused, release::backup_releases, repository::backup_repository,
         repository::should_include, security_advisories::backup_security_advisories,
-        topics::backup_topics, wiki::backup_wiki, Outcome,
+        topics::backup_topics, wiki::backup_wiki,
     },
     error::CoreError,
     git::{CloneOptions, GitRunner},
@@ -182,18 +182,18 @@ where
     // Paths were checked against the listed name; the details object is the
     // server's and may say otherwise (a repository renamed in between, or a
     // misbehaving server).  Its name must not become a directory name.
-    if let Some(details) = &details {
-        if details.name != listed.name {
-            steps.record(
-                "repository details",
-                &format!(
-                    "GET /repos/{owner}/{name} answered with a repository named {:?}; \
+    if let Some(details) = &details
+        && details.name != listed.name
+    {
+        steps.record(
+            "repository details",
+            &format!(
+                "GET /repos/{owner}/{name} answered with a repository named {:?}; \
                      not backed up under either name (renamed? the next run lists it anew)",
-                    details.name
-                ),
-            );
-            return finish(&steps);
-        }
+                details.name
+            ),
+        );
+        return finish(&steps);
     }
     let repo = details.as_ref().unwrap_or(listed);
 

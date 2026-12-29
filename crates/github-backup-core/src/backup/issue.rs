@@ -14,9 +14,9 @@ use github_backup_types::config::BackupOptions;
 
 use crate::{
     backup::{
-        all_json, describe_unparsed, json_str, json_u64,
+        Outcome, all_json, describe_unparsed, json_str, json_u64,
         merge::{delta_base, merge_and_write, merge_values, reusable},
-        number_after, Outcome,
+        number_after,
     },
     error::CoreError,
     storage::Storage,
@@ -497,9 +497,11 @@ mod tests {
         .await
         .expect("backup_issues");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/issue_comments/42.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/issue_comments/42.json"))
+                .is_some()
+        );
         // issues.json not written since `issues` flag is false
         assert!(storage.get(&PathBuf::from("/meta/issues.json")).is_none());
     }
@@ -566,9 +568,11 @@ mod tests {
         .await
         .expect("backup_issues");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/issue_events/7.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/issue_events/7.json"))
+                .is_some()
+        );
     }
 
     fn issue_updated(number: u64, updated_at: &str) -> Issue {
@@ -819,12 +823,16 @@ mod tests {
         )
         .await
         .expect("backup");
-        assert!(storage
-            .get(&PathBuf::from("/meta/issue_comments/1.json"))
-            .is_some());
-        assert!(storage
-            .get(&PathBuf::from("/meta/issue_comments/2.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/issue_comments/1.json"))
+                .is_some()
+        );
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/issue_comments/2.json"))
+                .is_some()
+        );
     }
 
     fn all_threads() -> BackupOptions {

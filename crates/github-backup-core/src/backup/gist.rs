@@ -13,8 +13,8 @@ use github_backup_types::config::BackupOptions;
 
 use crate::{
     backup::{
-        all_json, describe_unparsed, json_str, json_u64, merge::merge_and_write,
-        repository::rewrite_host, Outcome,
+        Outcome, all_json, describe_unparsed, json_str, json_u64, merge::merge_and_write,
+        repository::rewrite_host,
     },
     error::CoreError,
     git::{CloneOptions, GitRunner},
@@ -438,9 +438,11 @@ mod tests {
             assert!(path.starts_with(META_DIR), "{path:?}");
             assert!(!path.to_string_lossy().contains(".."), "{path:?}");
         }
-        assert!(storage
-            .get(&PathBuf::from(format!("{META_DIR}/fine.starred.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META_DIR}/fine.starred.json")))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -472,9 +474,11 @@ mod tests {
         .await
         .expect("ok");
 
-        assert!(storage
-            .get(&PathBuf::from(format!("{META_DIR}/a1.comments.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META_DIR}/a1.comments.json")))
+                .is_some()
+        );
         assert!(
             !client.calls().contains(&"gist_comments:b2".to_string()),
             "a gist without comments costs no request"

@@ -29,7 +29,7 @@ use crate::cli::Args;
 /// can set `CLICOLOR_FORCE=1`.
 pub(crate) fn init_tracing(quiet: bool, verbose: u8) {
     use std::io::IsTerminal as _;
-    use tracing_subscriber::{fmt, EnvFilter};
+    use tracing_subscriber::{EnvFilter, fmt};
 
     let level = if quiet {
         "error"
@@ -270,7 +270,7 @@ pub(crate) fn app_credential(
             return Err(format!(
                 "the GitHub App key is given twice (--app-key / app_key_path and {APP_KEY_ENV}); \
                  keep one"
-            ))
+            ));
         }
         (Some(path), None) => std::fs::read_to_string(path)
             .map(Zeroizing::new)
@@ -283,7 +283,7 @@ pub(crate) fn app_credential(
             return Err(format!(
                 "--app-id needs the App's private key: --app-key <PATH>, app_key_path in the \
                  config file, or the key itself in {APP_KEY_ENV}"
-            ))
+            ));
         }
     };
     Ok(Some(AppCredential {
@@ -411,9 +411,11 @@ mod tests {
         assert!(e.contains("/nonexistent.pem"), "{e}");
         let orphan =
             crate::cli::test_support::parse(&["github-backup", "--app-installation-id", "3"]);
-        assert!(app_credential(&orphan, None)
-            .unwrap_err()
-            .contains("need --app-id"));
+        assert!(
+            app_credential(&orphan, None)
+                .unwrap_err()
+                .contains("need --app-id")
+        );
     }
 
     #[test]

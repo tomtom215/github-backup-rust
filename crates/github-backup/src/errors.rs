@@ -269,30 +269,38 @@ mod tests {
             error: "incorrect_client_credentials".into(),
             description: Some("The client_id and/or client_secret passed are incorrect.".into()),
         };
-        assert!(explain_error(&oauth.to_string())
-            .expect("oauth hint")
-            .contains("--oauth-client-id"));
+        assert!(
+            explain_error(&oauth.to_string())
+                .expect("oauth hint")
+                .contains("--oauth-client-id")
+        );
         let pagination = ClientError::Pagination(
             "the next-page link of https://ghe.example/api/v3/x leads to another origin \
              (https://other.example); not following it"
                 .into(),
         );
-        assert!(explain_error(&pagination.to_string())
-            .expect("pagination hint")
-            .contains("next-page link"));
+        assert!(
+            explain_error(&pagination.to_string())
+                .expect("pagination hint")
+                .contains("next-page link")
+        );
         let graphql = ClientError::GraphQl {
             message: "Resource not accessible by integration".into(),
             kinds: vec!["FORBIDDEN".into()],
         };
-        assert!(explain_error(&graphql.to_string())
-            .expect("graphql hint")
-            .contains("GraphQL"));
+        assert!(
+            explain_error(&graphql.to_string())
+                .expect("graphql hint")
+                .contains("GraphQL")
+        );
         let too_large = ClientError::BodyTooLarge {
             limit_bytes: 16 * 1024 * 1024,
         };
-        assert!(explain_error(&too_large.to_string())
-            .expect("size hint")
-            .contains("larger than the client accepts"));
+        assert!(
+            explain_error(&too_large.to_string())
+                .expect("size hint")
+                .contains("larger than the client accepts")
+        );
     }
 
     #[test]

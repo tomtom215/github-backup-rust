@@ -21,7 +21,7 @@ use github_backup_client::BackupClient;
 use github_backup_types::config::BackupOptions;
 
 use crate::{
-    backup::{is_forbidden, is_gone, Outcome},
+    backup::{Outcome, is_forbidden, is_gone},
     error::CoreError,
     storage::Storage,
 };
@@ -244,9 +244,11 @@ mod tests {
         .await
         .expect("ok");
 
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/branches.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/branches.json")))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -279,12 +281,16 @@ mod tests {
         .expect("ok");
 
         // Should have both branches.json and branch_protections.json.
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/branches.json")))
-            .is_some());
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/branch_protections.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/branches.json")))
+                .is_some()
+        );
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/branch_protections.json")))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -309,12 +315,16 @@ mod tests {
         .expect("ok");
 
         // Only branches.json; no protection file for unprotected branches.
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/branches.json")))
-            .is_some());
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/branch_protections.json")))
-            .is_none());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/branches.json")))
+                .is_some()
+        );
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/branch_protections.json")))
+                .is_none()
+        );
     }
 
     fn opts() -> BackupOptions {
@@ -363,9 +373,11 @@ mod tests {
         backup_branches(&client, "o", "r", &opts(), &PathBuf::from(META), &storage)
             .await
             .expect("404 means no rulesets API");
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/rulesets.json")))
-            .is_none());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/rulesets.json")))
+                .is_none()
+        );
     }
 
     #[tokio::test]
@@ -395,12 +407,16 @@ mod tests {
             .await
             .expect_err("refused");
         assert!(crate::backup::is_forbidden(&err));
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/branches.json")))
-            .is_some());
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/rulesets.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/branches.json")))
+                .is_some()
+        );
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/rulesets.json")))
+                .is_some()
+        );
         let asked = client
             .calls()
             .iter()

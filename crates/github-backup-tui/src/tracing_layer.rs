@@ -8,7 +8,7 @@
 //! captures structured log output and displays it in the TUI log panel instead.
 
 use tracing::{Event, Subscriber};
-use tracing_subscriber::{layer::Context, Layer};
+use tracing_subscriber::{Layer, layer::Context};
 
 use crate::event::BackupEvent;
 use crate::progress::ProgressTx;

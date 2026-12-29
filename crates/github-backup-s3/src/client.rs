@@ -41,8 +41,8 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
@@ -56,12 +56,12 @@ use hyper_util::client::legacy::Client;
 use hyper_util::rt::TokioExecutor;
 use tracing::{debug, info, warn};
 
-use crate::config::{parse_endpoint, S3Config};
+use crate::config::{S3Config, parse_endpoint};
 #[cfg(test)]
 use crate::encoding::encode_path;
 use crate::encoding::{percent_decode, request_query, xml_tag, xml_tags};
-use crate::error::{error_chain, ApiError, S3Error};
-use crate::signing::{sha256_hex, SignedRequest, Signer, SigningInput};
+use crate::error::{ApiError, S3Error, error_chain};
+use crate::signing::{SignedRequest, Signer, SigningInput, sha256_hex};
 
 const USER_AGENT: &str = concat!("github-backup-rust/", env!("CARGO_PKG_VERSION"));
 
@@ -503,11 +503,7 @@ impl Target {
     }
 
     fn scheme(&self) -> &'static str {
-        if self.https {
-            "https"
-        } else {
-            "http"
-        }
+        if self.https { "https" } else { "http" }
     }
 }
 
@@ -718,7 +714,7 @@ impl S3Client {
                     return Err(S3Error::InvalidResponse(
                         "a truncated ListObjectsV2 page carried no new continuation token"
                             .to_string(),
-                    ))
+                    ));
                 }
             }
         }
@@ -1217,7 +1213,7 @@ async fn read_body(
                 return Some(Err(S3Error::Transport {
                     message: error_chain(&*error),
                     connect: false,
-                }))
+                }));
             }
         }
     }
@@ -1247,7 +1243,7 @@ fn build_http_client(
     let tls = match github_backup_client::native_tls_config() {
         Ok(tls) => tls,
         Err(github_backup_client::ClientError::Tls(why)) if needs_tls => {
-            return Err(S3Error::Tls(why))
+            return Err(S3Error::Tls(why));
         }
         Err(e) if needs_tls => return Err(S3Error::Tls(e.to_string())),
         Err(_) => github_backup_client::tls_config_builder()
@@ -1623,18 +1619,26 @@ mod tests {
 
     #[test]
     fn metadata_names_and_values_are_validated() {
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("Upper", "x")])
-            .is_err());
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("ok", "line\nbreak")])
-            .is_err());
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("ok", " padded ")])
-            .is_err());
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("ok", "fine-value_1")])
-            .is_ok());
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("Upper", "x")])
+                .is_err()
+        );
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("ok", "line\nbreak")])
+                .is_err()
+        );
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("ok", " padded ")])
+                .is_err()
+        );
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("ok", "fine-value_1")])
+                .is_ok()
+        );
     }
 
     #[test]

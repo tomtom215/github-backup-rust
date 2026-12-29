@@ -247,10 +247,12 @@ mod tests {
             ("o/r", "issues")
         );
         assert!(failure.message.contains("500"), "{}", failure.message);
-        assert!(steps
-            .first_failure()
-            .expect("first")
-            .starts_with("issues: "));
+        assert!(
+            steps
+                .first_failure()
+                .expect("first")
+                .starts_with("issues: ")
+        );
         assert!(
             !control.should_stop(),
             "a plain failure must not stop the run"
@@ -372,10 +374,12 @@ mod tests {
             assert!(!f.message.contains("tok-0123456789"), "{}", f.message);
             assert!(!f.message.contains("AbCdEf123"), "{}", f.message);
         }
-        assert!(!steps
-            .first_failure()
-            .expect("first")
-            .contains("tok-0123456789"));
+        assert!(
+            !steps
+                .first_failure()
+                .expect("first")
+                .contains("tok-0123456789")
+        );
     }
 
     #[tokio::test]

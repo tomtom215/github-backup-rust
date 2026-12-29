@@ -27,8 +27,8 @@ use github_backup_types::config::{BackupOptions, BackupTarget};
 
 use crate::{
     backup::{
-        all_json, describe_unparsed, is_forbidden, is_gone, json_u64, merge::merge_and_write,
-        refused, Outcome,
+        Outcome, all_json, describe_unparsed, is_forbidden, is_gone, json_u64,
+        merge::merge_and_write, refused,
     },
     error::CoreError,
     storage::Storage,
@@ -141,7 +141,7 @@ mod tests {
     use super::*;
     use crate::backup::mock_client::MockBackupClient;
     use crate::storage::test_support::MemStorage;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use std::path::PathBuf;
 
     fn opts() -> BackupOptions {
@@ -257,8 +257,10 @@ mod tests {
             .expect("ok");
         let whats: Vec<&str> = outcome.failed.iter().map(|(w, _)| w.as_str()).collect();
         assert_eq!(whats, ["project 1 fields", "project (id 3)"]);
-        assert!(storage
-            .get(&PathBuf::from("/json/projects/2/items.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/json/projects/2/items.json"))
+                .is_some()
+        );
     }
 }

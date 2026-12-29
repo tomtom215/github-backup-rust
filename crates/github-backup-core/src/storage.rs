@@ -564,9 +564,11 @@ mod tests {
         let moved = dir.path().join("b@1");
         assert!(storage.rename(&dir.path().join("a"), &moved).expect("move"));
         assert_eq!(std::fs::read(moved.join("x.json")).expect("read"), b"1");
-        assert!(!storage
-            .rename(&dir.path().join("a"), &moved)
-            .expect("absent"));
+        assert!(
+            !storage
+                .rename(&dir.path().join("a"), &moved)
+                .expect("absent")
+        );
         storage.write_bytes(&file, b"2").expect("write");
         assert!(
             storage.rename(&dir.path().join("a"), &moved).is_err(),
@@ -594,10 +596,12 @@ mod tests {
             .expect("read");
 
         assert_eq!(text, "content");
-        assert!(storage
-            .open_read(&dir.path().join("missing"))
-            .expect("no error")
-            .is_none());
+        assert!(
+            storage
+                .open_read(&dir.path().join("missing"))
+                .expect("no error")
+                .is_none()
+        );
         assert_eq!(storage.file_size(&dir.path().join("missing")), None);
     }
 

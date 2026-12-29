@@ -5,7 +5,7 @@
 
 use bytes::Bytes;
 use hyper::Method;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::error::ClientError;
 

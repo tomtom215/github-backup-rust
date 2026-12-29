@@ -8,8 +8,8 @@ use std::path::Path;
 use tracing::{info, warn};
 
 use github_backup_types::{
-    config::{glob_match, BackupOptions, CloneType},
     Raw, Repository,
+    config::{BackupOptions, CloneType, glob_match},
 };
 
 use url::Url;
@@ -80,20 +80,20 @@ pub(crate) fn rewrite_host(url: &str, new_host: &str) -> String {
         _ => (new_host, None),
     };
     // git@<host>:<path>  →  git@<new_host>:<path>
-    if let Some(rest) = url.strip_prefix("git@") {
-        if let Some((_, path)) = rest.split_once(':') {
-            return match port {
-                Some(port) => format!("ssh://git@{host}:{port}/{path}"),
-                None => format!("git@{host}:{path}"),
-            };
-        }
+    if let Some(rest) = url.strip_prefix("git@")
+        && let Some((_, path)) = rest.split_once(':')
+    {
+        return match port {
+            Some(port) => format!("ssh://git@{host}:{port}/{path}"),
+            None => format!("git@{host}:{path}"),
+        };
     }
     // HTTPS / ssh:// URLs: parse and replace host and port.
-    if let Ok(mut parsed) = Url::parse(url) {
-        if parsed.set_host(Some(host)).is_ok() && (port.is_none() || parsed.set_port(port).is_ok())
-        {
-            return parsed.to_string();
-        }
+    if let Ok(mut parsed) = Url::parse(url)
+        && parsed.set_host(Some(host)).is_ok()
+        && (port.is_none() || parsed.set_port(port).is_ok())
+    {
+        return parsed.to_string();
     }
     warn!(
         url,

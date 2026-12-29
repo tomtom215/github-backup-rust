@@ -153,7 +153,7 @@ where
                 "expected a JSON array to merge into {}, got {}",
                 path.display(),
                 type_name(&other)
-            ))))
+            ))));
         }
     };
 
@@ -498,20 +498,26 @@ mod tests {
     fn a_delta_needs_an_intact_stored_list_and_a_valid_since() {
         let storage = MemStorage::default();
         let since = Some("2026-01-01T01:00:00+01:00");
-        assert!(delta_base(&storage, &path(), since)
-            .expect("read")
-            .is_none());
+        assert!(
+            delta_base(&storage, &path(), since)
+                .expect("read")
+                .is_none()
+        );
 
         storage.write_bytes(&path(), b"{ damaged").expect("seed");
-        assert!(delta_base(&storage, &path(), since)
-            .expect("read")
-            .is_none());
+        assert!(
+            delta_base(&storage, &path(), since)
+                .expect("read")
+                .is_none()
+        );
 
         seed(&storage, &json!([{"number": 1}]));
         assert!(delta_base(&storage, &path(), None).expect("read").is_none());
-        assert!(delta_base(&storage, &path(), Some("yesterday"))
-            .expect("read")
-            .is_none());
+        assert!(
+            delta_base(&storage, &path(), Some("yesterday"))
+                .expect("read")
+                .is_none()
+        );
         let (since, stored) = delta_base(&storage, &path(), since)
             .expect("read")
             .expect("delta");

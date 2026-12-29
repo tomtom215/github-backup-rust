@@ -586,10 +586,10 @@ impl ConfigState {
         if !api_url.is_empty() && !api_url.starts_with("https://") {
             return Some("API URL must start with https:// (Configure > Auth tab)".into());
         }
-        if !self.since.trim().is_empty() {
-            if let Err(e) = normalise_since(&self.since) {
-                return Some(format!("{e} (Configure > Target tab)"));
-            }
+        if !self.since.trim().is_empty()
+            && let Err(e) = normalise_since(&self.since)
+        {
+            return Some(format!("{e} (Configure > Target tab)"));
         }
         if self.full && !self.since.trim().is_empty() {
             return Some(

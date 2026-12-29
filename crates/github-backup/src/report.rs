@@ -93,11 +93,11 @@ pub fn write_report(
 ) -> Result<(), String> {
     let report = build_report(owner, stats, started_at_unix, elapsed_secs);
     let json = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("cannot create report directory: {e}"))?;
-        }
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create report directory: {e}"))?;
     }
     write_atomic(path, json.as_bytes())
 }

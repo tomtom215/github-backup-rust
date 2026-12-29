@@ -24,7 +24,7 @@ use url::Url;
 use crate::api_client::{AssetSink, AttachmentDownload};
 use crate::error::ClientError;
 
-use super::super::{Attempts, Call, GitHubClient, OriginHeaders, GITHUB_API_BASE};
+use super::super::{Attempts, Call, GITHUB_API_BASE, GitHubClient, OriginHeaders};
 
 impl GitHubClient {
     /// Streams the attachment at `url` into `sink`.
@@ -135,7 +135,9 @@ mod tests {
     }
 
     fn redirect(location: &str) -> String {
-        format!("HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+        format!(
+            "HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        )
     }
 
     fn png(body: &str) -> String {

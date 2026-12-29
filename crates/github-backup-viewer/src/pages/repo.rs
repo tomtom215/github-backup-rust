@@ -9,7 +9,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::Repo;
-use crate::html::{bytes, esc, seg, time, Page};
+use crate::html::{Page, bytes, esc, seg, time};
 use crate::json::{self, flag, s, st, u};
 use crate::site::{RenderError, Site};
 

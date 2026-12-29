@@ -446,7 +446,7 @@ pub trait BackupClient: Send + Sync {
 
     /// Lists teams in a GitHub organisation.
     fn list_org_teams<'a>(&'a self, org: &'a str)
-        -> BoxFuture<'a, Result<Page<Team>, ClientError>>;
+    -> BoxFuture<'a, Result<Page<Team>, ClientError>>;
 
     // ── GitHub Actions ────────────────────────────────────────────────────
 

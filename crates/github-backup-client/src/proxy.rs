@@ -203,12 +203,13 @@ fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         let hex = |b: u8| (b as char).to_digit(16);
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let (Some(h), Some(l)) = (hex(bytes[i + 1]), hex(bytes[i + 2])) {
-                out.push((h * 16 + l) as u8);
-                i += 3;
-                continue;
-            }
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(h), Some(l)) = (hex(bytes[i + 1]), hex(bytes[i + 2]))
+        {
+            out.push((h * 16 + l) as u8);
+            i += 3;
+            continue;
         }
         out.push(bytes[i]);
         i += 1;
@@ -459,7 +460,7 @@ impl Service<Uri> for ProxyConnector {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidInput,
                         format!("unsupported URL scheme {other:?}"),
-                    ))
+                    ));
                 }
             };
             let port = uri.port_u16().unwrap_or(if secure { 443 } else { 80 });
@@ -685,16 +686,15 @@ where
     ) -> Result<Response<Incoming>, hyper_util::client::legacy::Error> {
         // A plain-HTTP request is handed to the proxy itself, so the proxy
         // credentials travel in the request.
-        if req.uri().scheme_str() == Some("http") {
-            if let Some(auth) = self
+        if req.uri().scheme_str() == Some("http")
+            && let Some(auth) = self
                 .settings
                 .proxy_for(req.uri())
                 .and_then(|p| p.auth_header.as_deref())
                 .and_then(|a| hyper::header::HeaderValue::from_str(a).ok())
-            {
-                req.headers_mut()
-                    .insert(hyper::header::PROXY_AUTHORIZATION, auth);
-            }
+        {
+            req.headers_mut()
+                .insert(hyper::header::PROXY_AUTHORIZATION, auth);
         }
         self.client.request(req).await
     }
@@ -782,10 +782,12 @@ mod tests {
         // Percent-encoded characters are decoded: base64("bob:p@ss")
         let p = parse_proxy_url("http://bob:p%40ss@h:1").unwrap();
         assert_eq!(p.auth_header.as_deref(), Some("Basic Ym9iOnBAc3M="));
-        assert!(parse_proxy_url("http://proxy.example.com:3128")
-            .unwrap()
-            .auth_header
-            .is_none());
+        assert!(
+            parse_proxy_url("http://proxy.example.com:3128")
+                .unwrap()
+                .auth_header
+                .is_none()
+        );
     }
 
     #[test]

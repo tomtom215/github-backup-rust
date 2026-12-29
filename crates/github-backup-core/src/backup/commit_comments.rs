@@ -50,7 +50,7 @@ mod tests {
     use super::*;
     use crate::backup::mock_client::MockBackupClient;
     use crate::storage::test_support::MemStorage;
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use std::path::PathBuf;
 
     fn opts() -> BackupOptions {

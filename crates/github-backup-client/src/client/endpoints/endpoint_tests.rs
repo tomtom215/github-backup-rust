@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
@@ -124,9 +124,10 @@ async fn the_token_owner_s_packages_come_from_the_user_route() {
         .list_packages("me", false, "npm")
         .await
         .expect("own packages include private ones");
-    assert!(api
-        .targets()
-        .contains(&"/user/packages?package_type=npm&per_page=100".to_string()));
+    assert!(
+        api.targets()
+            .contains(&"/user/packages?package_type=npm&per_page=100".to_string())
+    );
 }
 
 /// The comparison is paginated page by page until `total_commits` arrived,

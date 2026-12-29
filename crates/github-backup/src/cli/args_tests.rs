@@ -133,15 +133,17 @@ fn deprecated_no_prune_is_accepted_and_conflicts_with_prune() {
     ]);
     let (_, _, opts) = args.into_backup_options();
     assert!(!opts.prune);
-    assert!(try_parse(&[
-        "github-backup",
-        "octocat",
-        "--token",
-        "t",
-        "--prune",
-        "--no-prune",
-    ])
-    .is_err());
+    assert!(
+        try_parse(&[
+            "github-backup",
+            "octocat",
+            "--token",
+            "t",
+            "--prune",
+            "--no-prune",
+        ])
+        .is_err()
+    );
 }
 
 #[test]
@@ -478,24 +480,26 @@ fn typed_oauth_client_id_without_device_auth_is_rejected() {
 
 #[test]
 fn typed_flags_with_their_companion_are_accepted() {
-    assert!(dependency_error(&[
-        "github-backup",
-        "octocat",
-        "--s3-bucket",
-        "b",
-        "--s3-access-key",
-        "k",
-        "--s3-secret-key",
-        "s",
-        "--mirror-to",
-        "https://codeberg.org",
-        "--mirror-token",
-        "t",
-        "--device-auth",
-        "--oauth-client-id",
-        "Iv1.x",
-    ])
-    .is_none());
+    assert!(
+        dependency_error(&[
+            "github-backup",
+            "octocat",
+            "--s3-bucket",
+            "b",
+            "--s3-access-key",
+            "k",
+            "--s3-secret-key",
+            "s",
+            "--mirror-to",
+            "https://codeberg.org",
+            "--mirror-token",
+            "t",
+            "--device-auth",
+            "--oauth-client-id",
+            "Iv1.x",
+        ])
+        .is_none()
+    );
 }
 
 #[test]

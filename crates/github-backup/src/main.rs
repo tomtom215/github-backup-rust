@@ -136,11 +136,11 @@ async fn run() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if let Some(owner) = &args.owner {
-        if let Err(reason) = setup::validate_owner_name(owner) {
-            error!(owner = %owner, "invalid owner name: {reason}");
-            return ExitCode::FAILURE;
-        }
+    if let Some(owner) = &args.owner
+        && let Err(reason) = setup::validate_owner_name(owner)
+    {
+        error!(owner = %owner, "invalid owner name: {reason}");
+        return ExitCode::FAILURE;
     }
 
     // ── Decrypt mode: needs no OWNER and no network ─────────────────────────
@@ -186,11 +186,11 @@ async fn run() -> ExitCode {
 
     // A mirror or S3 upload that cannot work should fail now, not after the
     // whole backup.
-    if !args.restore {
-        if let Err(e) = setup::check_destinations(&args) {
-            error!("{e}");
-            return ExitCode::FAILURE;
-        }
+    if !args.restore
+        && let Err(e) = setup::check_destinations(&args)
+    {
+        error!("{e}");
+        return ExitCode::FAILURE;
     }
 
     let mut credential = match setup::obtain_credential(&args).await {
@@ -396,7 +396,9 @@ async fn resolve_owner(args: &mut Args, credential: &Credential) -> Result<(), u
                     return Ok(());
                 }
                 Err(e) => {
-                    error!("no OWNER given, and the token's account could not be looked up ({e}); pass OWNER");
+                    error!(
+                        "no OWNER given, and the token's account could not be looked up ({e}); pass OWNER"
+                    );
                     return Err(EXIT_FAILURE);
                 }
             }

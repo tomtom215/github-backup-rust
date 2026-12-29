@@ -143,10 +143,10 @@ pub(crate) fn write_prometheus_metrics(
         .and_then(|existing| previous_last_success(&existing, &label));
     let text = render(owner, stats, started_at_unix, elapsed_secs, carried);
 
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("create metrics dir: {e}"))?;
-        }
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent).map_err(|e| format!("create metrics dir: {e}"))?;
     }
     // The temporary name (`.<name>.tmp-…`) does not end in `.prom`, so the
     // node_exporter textfile collector never reads a half-written file.

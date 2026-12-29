@@ -8,8 +8,8 @@ use std::fmt::Write as _;
 
 use serde_json::Value;
 
-use super::repo::{page, tabs, Tab};
-use super::{parallel, Kind, Repo};
+use super::repo::{Tab, page, tabs};
+use super::{Kind, Repo, parallel};
 use crate::html::{esc, plural, time};
 use crate::json::{self, flag, login, s, st, u};
 use crate::site::{RenderError, Site};
@@ -332,15 +332,15 @@ fn item_page(site: &Site, repo: &Repo, kind: Kind, item: &Value) -> Result<(), R
         " · {}</p>",
         plural(comments.len(), "comment", "comments")
     );
-    if kind == Kind::Pull {
-        if let (Some(head), Some(base)) = (s(item, "/head/label"), s(item, "/base/label")) {
-            let _ = writeln!(
-                b,
-                "<p class=\"meta\">Wants to merge <code>{}</code> into <code>{}</code></p>",
-                esc(head),
-                esc(base)
-            );
-        }
+    if kind == Kind::Pull
+        && let (Some(head), Some(base)) = (s(item, "/head/label"), s(item, "/base/label"))
+    {
+        let _ = writeln!(
+            b,
+            "<p class=\"meta\">Wants to merge <code>{}</code> into <code>{}</code></p>",
+            esc(head),
+            esc(base)
+        );
     }
 
     b.push_str("<dl class=\"facts\">\n");

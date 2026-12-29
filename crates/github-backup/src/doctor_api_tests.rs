@@ -10,7 +10,7 @@ use github_backup_types::config::Credential;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 
-use super::{check_api, check_api_with, check_app_api_with, Check, Status};
+use super::{Check, Status, check_api, check_api_with, check_app_api_with};
 
 /// Answers every request with `status` and `body`; returns its base URL and
 /// the request heads it saw.

@@ -285,24 +285,24 @@ fn linkify<'a>(text: CowStr<'a>, links: &Links, events: &mut Vec<Event<'a>>) {
             if lower.starts_with("https://") || lower.starts_with("http://") {
                 let len = url_len(rest);
                 let scheme_len = if lower.starts_with("https://") { 8 } else { 7 };
-                if len > scheme_len {
-                    if let Some(target) = resolve(&rest[..len], links) {
-                        link = Some((len, target.into_string()));
-                    }
+                if len > scheme_len
+                    && let Some(target) = resolve(&rest[..len], links)
+                {
+                    link = Some((len, target.into_string()));
                 }
             } else if bytes[i] == b'#' {
                 let digits = rest[1..]
                     .find(|c: char| !c.is_ascii_digit())
                     .unwrap_or(rest.len() - 1);
                 let next = rest[1 + digits..].chars().next();
-                if digits > 0 && !next.is_some_and(|c| c.is_alphanumeric() || c == '_') {
-                    if let Some(href) = rest[1..=digits]
+                if digits > 0
+                    && !next.is_some_and(|c| c.is_alphanumeric() || c == '_')
+                    && let Some(href) = rest[1..=digits]
                         .parse()
                         .ok()
                         .and_then(|n: u64| (links.issue)(n))
-                    {
-                        link = Some((1 + digits, href));
-                    }
+                {
+                    link = Some((1 + digits, href));
                 }
             }
         }

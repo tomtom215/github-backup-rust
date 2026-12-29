@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use github_backup_client::{
     AssetSink, AttachmentDownload, BackupClient, BoxFuture, ClientError, IssueDependencies,

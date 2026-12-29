@@ -8,11 +8,11 @@
 //! failure (scope, step, message) is listed in a scrollable panel.
 
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::{Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Cell, List, ListItem, ListState, Paragraph, Row, Table, Wrap},
-    Frame,
 };
 
 use super::util::{fit, fit_tail, hint_lines, one_line};

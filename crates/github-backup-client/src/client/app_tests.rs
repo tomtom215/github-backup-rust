@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use zeroize::Zeroizing;
@@ -372,9 +372,11 @@ async fn an_app_lists_the_repositories_of_its_installation() {
         .map(|r| r.json()["id"].as_u64().unwrap())
         .collect();
     assert_eq!(ids, [1, 2]);
-    assert!(repos
-        .iter()
-        .all(|r| r.json().get("temp_clone_token").is_none()));
+    assert!(
+        repos
+            .iter()
+            .all(|r| r.json().get("temp_clone_token").is_none())
+    );
     // A user installation lists the same way (no `GET /user`).
     client.list_user_repos("acme").await.unwrap();
     assert!(api.seen().iter().all(|s| s.target != "/user"));

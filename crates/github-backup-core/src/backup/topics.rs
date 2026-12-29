@@ -13,7 +13,7 @@ use std::path::Path;
 use serde_json::Value;
 use tracing::debug;
 
-use github_backup_types::{config::BackupOptions, Raw, Repository};
+use github_backup_types::{Raw, Repository, config::BackupOptions};
 
 use crate::{error::CoreError, storage::Storage};
 

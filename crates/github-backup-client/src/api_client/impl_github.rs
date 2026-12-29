@@ -17,8 +17,8 @@ use github_backup_types::{
     WorkflowRun,
 };
 
-use crate::error::ClientError;
 use crate::GitHubClient;
+use crate::error::ClientError;
 
 use super::{AssetSink, AttachmentDownload, BackupClient, BoxFuture, IssueDependencies, NodePage};
 

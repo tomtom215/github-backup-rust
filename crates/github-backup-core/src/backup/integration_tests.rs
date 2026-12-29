@@ -11,11 +11,11 @@
 use std::path::PathBuf;
 
 use github_backup_types::{
+    Collaborator, DeployKey, Hook, Issue, IssueComment, Label, Milestone, Package, PackageVersion,
+    PullRequest, Release, SecurityAdvisory, Team, User,
     config::{BackupOptions, BackupTarget},
     package::PackageRepository,
     pull_request::PullRequestRef,
-    Collaborator, DeployKey, Hook, Issue, IssueComment, Label, Milestone, Package, PackageVersion,
-    PullRequest, Release, SecurityAdvisory, Team, User,
 };
 
 use crate::backup::mock_client::MockBackupClient;

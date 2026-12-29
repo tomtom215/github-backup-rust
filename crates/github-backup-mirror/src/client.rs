@@ -13,7 +13,7 @@ use tracing::{debug, info};
 
 use crate::config::GiteaConfig;
 use crate::error::MirrorError;
-use crate::http::{encode_segment, ApiHttp, Response};
+use crate::http::{ApiHttp, Response, encode_segment};
 use crate::push::verify_ours;
 use crate::runner::MirrorDestination;
 

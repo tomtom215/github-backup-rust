@@ -31,7 +31,7 @@ use tracing::{error, info, warn};
 
 use github_backup_client::GitHubClient;
 use github_backup_core::ProcessGitRunner;
-use github_backup_core::{write_manifest, BackupEngine, BackupStats, CoreError, FsStorage};
+use github_backup_core::{BackupEngine, BackupStats, CoreError, FsStorage, write_manifest};
 use github_backup_s3::config::S3Config;
 use github_backup_types::backup_state::{BackupRunEntry, BackupRunHistory};
 use github_backup_types::config::{BackupTarget, Credential, OutputConfig};
@@ -40,8 +40,8 @@ use crate::cli::Args;
 use crate::metrics::write_prometheus_metrics;
 use crate::notify::{self, Notification, NotifyFormat, Status};
 use crate::post_process::{
-    build_mirror_dest, build_s3_config, run_diff, run_mirror_push_dest, run_s3_sync_with,
-    validate_post_processing, MirrorDest, S3RunOptions,
+    MirrorDest, S3RunOptions, build_mirror_dest, build_s3_config, run_diff, run_mirror_push_dest,
+    run_s3_sync_with, validate_post_processing,
 };
 use crate::report::{self, unix_secs_to_iso8601, write_report};
 use crate::shutdown::Shutdown;
@@ -170,11 +170,11 @@ pub(crate) async fn execute(
 ) -> u8 {
     let post = Post::from_args(&args);
     // Unusable mirror or S3 settings are reported now, not after the backup.
-    if !post.dry_run {
-        if let Err(e) = validate_post_processing(&args) {
-            error!("{e}");
-            return EXIT_FAILURE;
-        }
+    if !post.dry_run
+        && let Err(e) = validate_post_processing(&args)
+    {
+        error!("{e}");
+        return EXIT_FAILURE;
     }
     let api_url = args.api_url.clone();
     let defaulted = args.uses_default_categories();
@@ -481,10 +481,10 @@ async fn post_process(
     }
 
     // ── Mirror push ──────────────────────────────────────────────────────────
-    if let Some(dest) = &post.mirror {
-        if let Err(e) = run_mirror_push_dest(dest, output, owner, stats).await {
-            record(stats, "mirror push", errors::redact_secrets(&e.to_string()));
-        }
+    if let Some(dest) = &post.mirror
+        && let Err(e) = run_mirror_push_dest(dest, output, owner, stats).await
+    {
+        record(stats, "mirror push", errors::redact_secrets(&e.to_string()));
     }
 
     // ── S3 sync ──────────────────────────────────────────────────────────────
@@ -622,10 +622,12 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(dir.path().join("report.json")).unwrap())
                 .unwrap();
         assert_eq!(report["success"], false);
-        assert!(report["failures"][0]["message"]
-            .as_str()
-            .unwrap()
-            .contains("interrupted"));
+        assert!(
+            report["failures"][0]["message"]
+                .as_str()
+                .unwrap()
+                .contains("interrupted")
+        );
         let metrics = std::fs::read_to_string(dir.path().join("metrics.prom")).unwrap();
         assert!(metrics.contains("github_backup_success{owner=\"octocat\"} 0"));
         let history = BackupRunHistory::load(&output.backup_history_path("octocat")).unwrap();

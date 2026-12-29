@@ -8,7 +8,7 @@ use github_backup_core::{BackupStats, Failure};
 use github_backup_types::backup_state::BackupRunHistory;
 use github_backup_types::config::OutputConfig;
 
-use crate::cli::{categories, Args};
+use crate::cli::{Args, categories};
 
 /// Writes `text` to stdout.  A closed pipe (`github-backup ... | head`) ends
 /// the output quietly instead of panicking like `print!` does.

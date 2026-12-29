@@ -23,7 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Toolchain **Rust 1.101.0** (`rust-toolchain.toml`, the Docker image), base
-  image **Alpine 3.25**; the minimum supported Rust version stays 1.89.
+  image **Alpine 3.25**, and the **2024 edition** for every crate (the code
+  compiles unchanged apart from `let` chains where clippy asked for them;
+  the migration lints reported only the edition's drop-order change for
+  temporaries, none involving a type with a destructor of its own); the
+  minimum supported Rust version stays 1.89.
 - Dependencies refreshed (`cargo update`, 84 packages); `base64` 0.23
   without its default `simd-unsafe` feature; GitHub Actions pins updated
   (`taiki-e/install-action` v2.91.4, `EmbarkStudios/cargo-deny-action` v2.1.5,

@@ -31,14 +31,14 @@ use std::time::Duration;
 
 use bytes::Bytes;
 use http_body_util::Full;
-use hyper::{header, Request, StatusCode};
+use hyper::{Request, StatusCode, header};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use tokio::time::Instant;
 use tracing::{debug, info, warn};
 use url::Url;
 
-use crate::client::{collect_body_limited, validate_api_url, USER_AGENT};
+use crate::client::{USER_AGENT, collect_body_limited, validate_api_url};
 use crate::error::ClientError;
 use crate::proxy::ProxyClient;
 
@@ -320,10 +320,10 @@ fn interpret_poll(status: StatusCode, body: &[u8]) -> Result<Poll, ClientError> 
             .and_then(|o| o.get(name))
             .and_then(Value::as_str)
     };
-    if status.is_success() {
-        if let Some(token) = field("access_token").filter(|t| !t.is_empty()) {
-            return Ok(Poll::Token(token.to_string()));
-        }
+    if status.is_success()
+        && let Some(token) = field("access_token").filter(|t| !t.is_empty())
+    {
+        return Ok(Poll::Token(token.to_string()));
     }
     match field("error") {
         Some("authorization_pending") => return Ok(Poll::Pending),

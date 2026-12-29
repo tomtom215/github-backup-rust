@@ -183,10 +183,12 @@ mod tests {
     fn fatal_errors_stop_the_run() {
         assert!(CoreError::Interrupted.is_fatal());
         assert!(api(401).is_fatal());
-        assert!(CoreError::Client(ClientError::RateLimitExceeded {
-            retry_after_secs: 60
-        })
-        .is_fatal());
+        assert!(
+            CoreError::Client(ClientError::RateLimitExceeded {
+                retry_after_secs: 60
+            })
+            .is_fatal()
+        );
         let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
         assert!(CoreError::io("/backup/x.json", full).is_fatal());
     }
@@ -220,17 +222,21 @@ mod tests {
         }
         let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
         assert!(!CoreError::io("/backup/x.json", denied).is_fatal());
-        assert!(!CoreError::GitFailed {
-            args: "clone".into(),
-            code: 128,
-            stderr: "fatal: repository not found".into()
-        }
-        .is_fatal());
-        assert!(!CoreError::GitTimeout {
-            args: "clone".into(),
-            timeout_secs: 600
-        }
-        .is_fatal());
+        assert!(
+            !CoreError::GitFailed {
+                args: "clone".into(),
+                code: 128,
+                stderr: "fatal: repository not found".into()
+            }
+            .is_fatal()
+        );
+        assert!(
+            !CoreError::GitTimeout {
+                args: "clone".into(),
+                timeout_secs: 600
+            }
+            .is_fatal()
+        );
     }
 
     fn git(code: i32, stderr: &str) -> CoreError {
@@ -248,19 +254,23 @@ mod tests {
             "remote: Repository not found.\nfatal: repository 'https://github.com/o/r.wiki.git/' not found"
         )
         .is_remote_missing());
-        assert!(git(
-            128,
-            "fatal: '/srv/o/r.wiki.git' does not appear to be a git repository"
-        )
-        .is_remote_missing());
+        assert!(
+            git(
+                128,
+                "fatal: '/srv/o/r.wiki.git' does not appear to be a git repository"
+            )
+            .is_remote_missing()
+        );
         assert!(git(128, "fatal: unable to access 'https://h/r.wiki.git/': The requested URL returned error: 404").is_remote_missing());
 
         // GitHub over SSH.
-        assert!(git(
-            128,
-            "ERROR: Repository not found.\nfatal: Could not read from remote repository."
-        )
-        .is_remote_missing());
+        assert!(
+            git(
+                128,
+                "ERROR: Repository not found.\nfatal: Could not read from remote repository."
+            )
+            .is_remote_missing()
+        );
 
         for stderr in [
             // Regression: these come from the local clone, not from GitHub,

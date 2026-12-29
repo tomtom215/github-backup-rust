@@ -26,7 +26,7 @@ use crate::app_auth::{AppAuth, Minted};
 use crate::error::ClientError;
 use crate::token::{GitToken, TokenSource};
 
-use super::{unix_now, Call, GitHubClient, PER_PAGE};
+use super::{Call, GitHubClient, PER_PAGE, unix_now};
 
 /// A GitHub App installation, as GitHub describes it.
 #[derive(Debug, Clone, PartialEq, Eq)]

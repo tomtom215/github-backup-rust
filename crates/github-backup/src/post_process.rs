@@ -19,14 +19,14 @@ use std::collections::HashSet;
 
 use github_backup_core::BackupStats;
 use github_backup_mirror::{
-    config::{GitLabConfig, GiteaConfig},
-    runner::{push_mirrors, MirrorDestination, MirrorPlan, MirrorStats},
     GitLabClient, GiteaClient,
+    config::{GitLabConfig, GiteaConfig},
+    runner::{MirrorDestination, MirrorPlan, MirrorStats, push_mirrors},
 };
 use github_backup_s3::{
-    config::S3Config,
-    sync::{sync_to_s3, SyncOptions, SyncReport},
     S3Client,
+    config::S3Config,
+    sync::{SyncOptions, SyncReport, sync_to_s3},
 };
 use github_backup_types::config::OutputConfig;
 
@@ -202,7 +202,9 @@ pub async fn run_s3_sync_with(
         return Ok(SyncReport::default());
     }
 
-    info!("S3 sync uploads the JSON metadata (and release assets with --s3-include-assets); repository clones are not uploaded");
+    info!(
+        "S3 sync uploads the JSON metadata (and release assets with --s3-include-assets); repository clones are not uploaded"
+    );
     let key_root = format!("{owner}/json");
     let sync_options = SyncOptions::new(&backup_root, &key_root)
         .include_binary_assets(options.include_assets)
@@ -472,7 +474,7 @@ pub fn decode_encrypt_key(hex_key: Option<&str>) -> Result<Option<Zeroizing<[u8;
                     "--encrypt-key must contain only the hex digits 0-9 and a-f \
                      (a different character was found near position {})",
                     i * 2 + 1
-                ))
+                ));
             }
         }
     }
@@ -574,15 +576,17 @@ mod tests {
 
     #[test]
     fn mirror_public_and_mirror_private_cannot_be_combined_on_the_command_line() {
-        assert!(crate::cli::test_support::try_parse(&[
-            "github-backup",
-            "octocat",
-            "--mirror-to",
-            "https://codeberg.example",
-            "--mirror-public",
-            "--mirror-private",
-        ])
-        .is_err());
+        assert!(
+            crate::cli::test_support::try_parse(&[
+                "github-backup",
+                "octocat",
+                "--mirror-to",
+                "https://codeberg.example",
+                "--mirror-public",
+                "--mirror-private",
+            ])
+            .is_err()
+        );
     }
 
     /// A config file that (wrongly) sets both resolves to private.
@@ -661,11 +665,13 @@ mod tests {
     #[test]
     fn decode_encrypt_key_accepts_upper_case() {
         let hex = "AB".repeat(32);
-        assert!(decode_encrypt_key(Some(&hex))
-            .unwrap()
-            .unwrap()
-            .iter()
-            .all(|&b| b == 0xab));
+        assert!(
+            decode_encrypt_key(Some(&hex))
+                .unwrap()
+                .unwrap()
+                .iter()
+                .all(|&b| b == 0xab)
+        );
     }
 
     #[test]
@@ -896,13 +902,15 @@ mod tests {
         assert!(err.contains("MIRROR_TOKEN"), "{err}");
         let err = check(&["--mirror-to", "http://gitea.lan", "--mirror-token", "t"]).unwrap_err();
         assert!(err.contains("https://"), "{err}");
-        assert!(check(&[
-            "--mirror-to",
-            "https://codeberg.example",
-            "--mirror-token",
-            "t"
-        ])
-        .is_ok());
+        assert!(
+            check(&[
+                "--mirror-to",
+                "https://codeberg.example",
+                "--mirror-token",
+                "t"
+            ])
+            .is_ok()
+        );
         let err = check(&["--s3-bucket", "b"]).unwrap_err();
         assert!(err.contains("AWS_ACCESS_KEY_ID"), "{err}");
     }
