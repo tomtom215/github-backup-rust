@@ -673,9 +673,11 @@ where
                 );
 
                 match result {
-                    RepoResult::Clean => {
+                    RepoResult::Clean | RepoResult::Unvouched => {
                         task_stats.inc_backed_up();
-                        task_stats.mark_repo_clean(&repo.full_name);
+                        if result == RepoResult::Clean {
+                            task_stats.mark_repo_clean(&repo.full_name);
+                        }
                         if let Some(ref tx) = event_tx {
                             let _ = tx.send(EngineEvent::RepoCompleted {
                                 name: repo.full_name.clone(),

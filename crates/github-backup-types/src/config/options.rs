@@ -54,6 +54,9 @@ pub struct BackupOptions {
     pub issue_comments: bool,
     /// Backup issue timeline events.
     pub issue_events: bool,
+    /// Backup the relations of each issue: its sub-issues and the issues it
+    /// is blocked by or blocking.
+    pub issue_relations: bool,
 
     // ── Pull Requests ─────────────────────────────────────────────────────
     /// Backup pull request metadata.
@@ -301,6 +304,7 @@ impl BackupOptions {
         [
             (self.issue_comments, "issue_comments"),
             (self.issue_events, "issue_events"),
+            (self.issue_relations, "issue_relations"),
             (self.pull_comments, "pull_comments"),
             (self.pull_commits, "pull_commits"),
             (self.pull_reviews, "pull_reviews"),
@@ -333,6 +337,7 @@ impl BackupOptions {
             issues: true,
             issue_comments: true,
             issue_events: true,
+            issue_relations: true,
             pulls: true,
             pull_comments: true,
             pull_commits: true,

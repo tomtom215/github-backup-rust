@@ -164,11 +164,14 @@ fn login_base(api_url: &str) -> Result<String, ClientError> {
     let url = Url::parse(api_url)?;
     let host = url.host_str().unwrap_or_default();
     let port = url.port().map(|p| format!(":{p}")).unwrap_or_default();
-    if let Some(login_host) = host.strip_prefix("api.") {
-        return Ok(format!("https://{login_host}{port}"));
-    }
+    // A GHES API lives under `/api/v3` on the sign-in host itself, whatever
+    // that host is called (also `api.ghe.example`); github.com's is `api.`
+    // in front of it.
     if url.path().trim_end_matches('/').ends_with("/api/v3") {
         return Ok(format!("https://{host}{port}"));
+    }
+    if let Some(login_host) = host.strip_prefix("api.") {
+        return Ok(format!("https://{login_host}{port}"));
     }
     Err(ClientError::InvalidApiUrl(format!(
         "cannot tell the sign-in host of {api_url:?} for the device flow (expected \
@@ -291,7 +294,9 @@ async fn poll_for_token(
             Poll::Token(token) => return Ok(token),
             Poll::Pending => debug!("authorization_pending, continuing to poll"),
             Poll::SlowDown(asked) => {
-                interval = (interval + DEFAULT_INTERVAL_SECS).max(asked.unwrap_or(0));
+                interval = interval
+                    .saturating_add(DEFAULT_INTERVAL_SECS)
+                    .max(asked.unwrap_or(0));
                 warn!(
                     new_interval_secs = interval,
                     "GitHub requested slower polling"
@@ -462,6 +467,10 @@ mod tests {
         assert_eq!(
             login_base("https://ghe.example.com/api/v3/").unwrap(),
             "https://ghe.example.com"
+        );
+        assert_eq!(
+            login_base("https://api.ghe.example.com/api/v3").unwrap(),
+            "https://api.ghe.example.com"
         );
         assert_eq!(
             login_base("https://ghe.example.com:8443/api/v3").unwrap(),

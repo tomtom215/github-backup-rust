@@ -53,7 +53,11 @@ Async client built on `hyper` + `rustls` (no OpenSSL, no reqwest).
 - **Requests** send `Accept: application/vnd.github+json` and pin
   `X-GitHub-Api-Version: 2022-11-28` (an endpoint may ask for another version
   per request); `Deprecation` / `Sunset` response headers are logged once per
-  endpoint.
+  endpoint.  `2022-11-28` is kept on purpose: it is supported until
+  2028-03-10, and the later `2026-03-10` version removes fields from the
+  objects (a pull request's `merge_commit_sha`, the singular `assignee`, a
+  gist's `history` and `forks`, a repository's `has_downloads`), so the
+  backups would lose data by moving to it.
 - **Pagination** with `Link` headers; wrapped responses (`{"workflows": [...]}`)
   are merged into plain lists.  A next-page link to another origin, or back
   to a page already fetched, fails the list instead of being followed.
@@ -66,9 +70,11 @@ Async client built on `hyper` + `rustls` (no OpenSSL, no reqwest).
   6 times; one wait at most about an hour, all waits of a request about two
   hours), and the wait pauses every clone of the client; idempotent requests
   retry 5xx and transport failures 3 times with jittered back-off; other
-  statuses fail at once.  Every response body is capped at 16 MiB; the
+  statuses fail at once.  Every API response body is capped at 16 MiB
+  (release assets and attachments are streamed to disk, uncapped); the
   response headers, and each chunk of a body, must arrive within 120 s (a
-  slow but steady transfer is not cut off).
+  slow but steady transfer is not cut off).  Rate-limit waits are computed
+  from the server's `Date` header, not the local clock.
 - **GraphQL**: `graphql(query, variables)` posts a query to `/graphql` (GHES:
   `/api/graphql`) with the same handling and fails on a non-empty `errors`
   array.  Discussions are read this way (`client/endpoints/discussions.rs`),
@@ -121,16 +127,25 @@ BackupEngine<C: BackupClient, S: Storage, G: GitRunner>
   repository list (written to `repos.json`), then repositories concurrently
   (bounded by `--concurrency`); per repository the steps are repository details
   (`GET /repos/{o}/{r}`), repository clone,
-  wiki, topics, issues, pull requests, releases, labels, milestones, hooks, security
+  wiki, topics, issues (with their comments, events, sub-issues and
+  dependencies), pull requests, releases, labels, milestones, hooks, security
   advisories, branches and rulesets, deploy keys, collaborators, actions,
   environments, commit comments, discussions, attachments (read from the
-  bodies stored by the steps before).  Inside a category an item that fails (one
+  bodies stored by the steps before; downloaded with the token only, a GitHub
+  App credential is not used for them).  The details object must name the
+  listed repository; one that names another (renamed in between) stops that
+  repository's backup with a failure, so no directory takes the new name.
+  Inside a category an item that fails (one
   issue's comments) is recorded and the category carries on; a category that
   answers 404/410 is absent, and a 403 is a failure (or, under `--all`, one
-  warning per category per run).
+  warning per category per run).  Webhooks and deploy keys are the exception:
+  GitHub answers 404 for them to a token without admin access, so their 404
+  is a refusal.
 - **Incremental state** (`engine/incremental.rs`): a watermark per repository in
   `backup_state.json`, advanced only for repositories whose every step
-  succeeded, trusted only for the categories it was recorded with (per-item
+  succeeded and none was a tolerated refusal of issues, pull requests or
+  discussions (the items changed meanwhile would otherwise never be
+  fetched), trusted only for the categories it was recorded with (per-item
   categories, the issue and pull request lists, the git update mode), set 15
   minutes before the run started.  With it, a run lists only the issues
   (`since=`) and pull requests (`sort=updated`, newest first, until older

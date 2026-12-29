@@ -365,7 +365,7 @@ fn item_page(site: &Site, repo: &Repo, kind: Kind, item: &Value) -> Result<(), R
     if let Some(m) = s(item, "/milestone/title") {
         let _ = writeln!(b, "<div><dt>Milestone</dt><dd>{}</dd></div>", esc(m));
     }
-    if let Some(url) = s(item, "/html_url") {
+    if let Some(url) = s(item, "/html_url").filter(|u| crate::html::is_web_url(u)) {
         let _ = writeln!(
             b,
             "<div><dt>On GitHub</dt><dd><a href=\"{0}\">{0}</a></dd></div>",
@@ -611,7 +611,7 @@ fn discussions(site: &Site, repo: &Repo) -> Result<(), RenderError> {
         if !l.is_empty() {
             let _ = write!(b, " ·{l}");
         }
-        if let Some(url) = s(d, "/url") {
+        if let Some(url) = s(d, "/url").filter(|u| crate::html::is_web_url(u)) {
             let _ = write!(b, " · <a href=\"{0}\">{0}</a>", esc(url));
         }
         b.push_str("</p>\n");

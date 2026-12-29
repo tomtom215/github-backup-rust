@@ -1105,7 +1105,9 @@ impl S3Client {
             .await
             .ok_or_else(timeout)??;
         let (parts, body) = response.into_parts();
-        let body = read_body(body, idle).await.ok_or_else(timeout)??;
+        let body = read_body(body, &progress, idle)
+            .await
+            .ok_or_else(timeout)??;
         Ok(RawResponse {
             status: parts.status.as_u16(),
             headers: parts.headers,
@@ -1192,17 +1194,32 @@ impl S3Client {
     }
 }
 
-/// Reads a response body (bounded in size and by the idle timeout).
-async fn read_body(body: Incoming, idle: Duration) -> Option<Result<Bytes, S3Error>> {
-    let collected =
-        tokio::time::timeout(idle, Limited::new(body, MAX_RESPONSE_BYTES).collect()).await;
-    match collected {
-        Err(_) => None,
-        Ok(Ok(collected)) => Some(Ok(collected.to_bytes())),
-        Ok(Err(error)) => Some(Err(S3Error::Transport {
-            message: error_chain(&*error),
-            connect: false,
-        })),
+/// Reads a response body, bounded in size and by the idle timeout: every
+/// frame counts as progress, so a large object that keeps arriving slowly is
+/// read to the end, and `None` means no frame arrived for `idle`.
+async fn read_body(
+    body: Incoming,
+    progress: &Progress,
+    idle: Duration,
+) -> Option<Result<Bytes, S3Error>> {
+    let mut body = Limited::new(body, MAX_RESPONSE_BYTES);
+    let mut collected = Vec::new();
+    loop {
+        match with_idle_timeout(body.frame(), progress, idle).await? {
+            None => return Some(Ok(Bytes::from(collected))),
+            Some(Ok(frame)) => {
+                if let Ok(data) = frame.into_data() {
+                    collected.extend_from_slice(&data);
+                }
+                progress.touch();
+            }
+            Some(Err(error)) => {
+                return Some(Err(S3Error::Transport {
+                    message: error_chain(&*error),
+                    connect: false,
+                }))
+            }
+        }
     }
 }
 
@@ -1695,6 +1712,72 @@ mod tests {
         };
         let result = with_idle_timeout(work, &progress, Duration::from_millis(200)).await;
         assert_eq!(result, Some("done"));
+    }
+
+    /// A response body is read as long as frames keep arriving: ten chunks
+    /// 60 ms apart against a 200 ms idle timeout total 600 ms and succeed;
+    /// a body that stops moving times out.
+    #[tokio::test]
+    async fn a_slow_but_moving_response_body_is_read_to_the_end() {
+        use tokio::io::AsyncWriteExt;
+
+        async fn serve(chunks: usize, gap: Duration, then_stall: bool) -> u16 {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            tokio::spawn(async move {
+                let (mut s, _) = listener.accept().await.unwrap();
+                let mut buf = vec![0u8; 64 * 1024];
+                let _ = tokio::io::AsyncReadExt::read(&mut s, &mut buf).await;
+                let _ = s
+                    .write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n")
+                    .await;
+                for _ in 0..chunks {
+                    tokio::time::sleep(gap).await;
+                    let _ = s.write_all(b"5\r\nhello\r\n").await;
+                }
+                if then_stall {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                }
+                let _ = s.write_all(b"0\r\n\r\n").await;
+                let _ = s.shutdown().await;
+            });
+            port
+        }
+
+        async fn fetch(port: u16) -> Incoming {
+            let stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
+                .await
+                .unwrap();
+            let (mut sender, conn) =
+                hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(stream))
+                    .await
+                    .unwrap();
+            tokio::spawn(conn);
+            let request = hyper::Request::get(format!("http://127.0.0.1:{port}/k"))
+                .header("host", "127.0.0.1")
+                .body(http_body_util::Empty::<Bytes>::new())
+                .unwrap();
+            sender.send_request(request).await.unwrap().into_body()
+        }
+
+        let idle = Duration::from_millis(200);
+        let body = fetch(serve(10, Duration::from_millis(60), false).await).await;
+        let started = Instant::now();
+        let bytes = read_body(body, &Progress::new(), idle)
+            .await
+            .expect("no timeout while frames arrive")
+            .expect("no transport error");
+        assert_eq!(bytes.len(), 50);
+        assert!(
+            started.elapsed() >= Duration::from_millis(500),
+            "{:?}",
+            started.elapsed()
+        );
+
+        let body = fetch(serve(2, Duration::from_millis(10), true).await).await;
+        let started = Instant::now();
+        assert!(read_body(body, &Progress::new(), idle).await.is_none());
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 
     #[test]

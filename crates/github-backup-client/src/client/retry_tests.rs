@@ -199,6 +199,46 @@ async fn a_403_with_an_exhausted_primary_limit_is_waited_out_until_reset() {
     assert_eq!(server.hit_count(), 2);
 }
 
+/// `X-RateLimit-Reset` is on GitHub's clock, so the wait is computed from
+/// the `Date` header, not from the local clock.  Here the local clock says
+/// the reset is 1 s away (a trivial wait); the server's `Date` says it is
+/// 10 000 s away, which is past the wait budget, so the request must fail
+/// at once with the server-derived wait rather than retry on a wait that
+/// would end long before the window does.
+#[tokio::test]
+async fn the_servers_clock_decides_the_rate_limit_wait() {
+    let reset = super::unix_now() + 1;
+    let server_now = reset - 10_000;
+    let date = jiff::Timestamp::from_second(server_now as i64)
+        .expect("timestamp")
+        .strftime("%a, %d %b %Y %H:%M:%S GMT")
+        .to_string();
+    let server = Server::start(move |_, _| {
+        reply_with(
+            403,
+            &[
+                ("date", &date),
+                ("x-ratelimit-limit", "5000"),
+                ("x-ratelimit-remaining", "0"),
+                ("x-ratelimit-reset", &reset.to_string()),
+            ],
+            r#"{"message":"API rate limit exceeded"}"#,
+        )
+    })
+    .await;
+    let err = get(&server.client(), &server.url("/x")).await.unwrap_err();
+    assert!(
+        matches!(
+            err,
+            ClientError::RateLimitExceeded {
+                retry_after_secs: 10_002
+            }
+        ),
+        "the wait must come from the server's Date: got {err:?}"
+    );
+    assert_eq!(server.hit_count(), 1);
+}
+
 #[tokio::test]
 async fn a_429_is_retried() {
     let server = Server::start(|_, n| {

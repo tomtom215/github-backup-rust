@@ -224,7 +224,7 @@ the Output tab says so, and giving them together with `--tui` is an error.  See 
 |---------|---------|
 | Interactive TUI | Full-screen Ratatui interface with live progress (`--tui`) |
 | Repositories | Mirror, bare, full or shallow clone, updated with `git fetch`; optional LFS objects (`--lfs`) |
-| Issues and pull requests | Lists, comments, events, commits and reviews as GitHub's complete JSON |
+| Issues and pull requests | Lists, comments, events, sub-issues and dependencies, commits and reviews as GitHub's complete JSON |
 | Releases | Metadata plus optional asset download (streamed, verified) |
 | Attachments | Files and images attached to issues, pull requests, comments and release notes, content-addressed with an index (`--attachments`) |
 | Gists and wikis | Owned gists and wikis cloned; starred gists as metadata |

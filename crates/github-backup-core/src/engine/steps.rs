@@ -13,7 +13,7 @@
 use std::future::Future;
 use std::sync::{Arc, Mutex};
 
-use tracing::{error, warn};
+use tracing::{error, info, warn};
 
 use crate::{cancel::CancelFlag, error::CoreError, redact, stats::BackupStats};
 
@@ -100,6 +100,9 @@ pub(crate) struct Steps<'a> {
     control: &'a RunControl,
     secrets: &'a [String],
     clean: bool,
+    /// `false` once a refusal was tolerated for a category the incremental
+    /// watermark would vouch for (see [`Steps::note_refusal`]).
+    vouchable: bool,
     first_failure: Option<String>,
 }
 
@@ -118,6 +121,7 @@ impl<'a> Steps<'a> {
             control,
             secrets,
             clean: true,
+            vouchable: true,
             first_failure: None,
         }
     }
@@ -191,6 +195,19 @@ impl<'a> Steps<'a> {
     /// `true` if every step so far succeeded and none was skipped.
     pub(crate) fn is_clean(&self) -> bool {
         self.clean
+    }
+
+    /// Notes that `step` was refused and the refusal tolerated (a warning, not
+    /// a failure), for a category the incremental watermark would vouch for:
+    /// nothing of it was read, so a later run must not assume it was.
+    pub(crate) fn note_refusal(&mut self, step: &str) {
+        self.vouchable = false;
+        info!(scope = %self.scope, step, "refused category: this run's incremental state will not vouch for the repository");
+    }
+
+    /// `true` if no tolerated refusal left a watermarked category unread.
+    pub(crate) fn is_vouchable(&self) -> bool {
+        self.vouchable
     }
 
     /// `step: message` of the first failure, for a one-line event or log.

@@ -623,7 +623,11 @@ impl GitHubClient {
                 }
             };
             if call.graphql {
-                if let Some(limit) = rate_limit::classify_graphql(&headers, &body, unix_now()) {
+                if let Some(limit) = rate_limit::classify_graphql(
+                    &headers,
+                    &body,
+                    rate_limit::now_for(&headers, unix_now()),
+                ) {
                     self.hold_for_rate_limit(limit, &mut attempts, call.url, 200)?;
                     continue;
                 }
@@ -721,8 +725,12 @@ impl GitHubClient {
                 continue;
             }
 
-            if let Some(limit) = rate_limit::classify(status.as_u16(), &headers, &body, unix_now())
-            {
+            if let Some(limit) = rate_limit::classify(
+                status.as_u16(),
+                &headers,
+                &body,
+                rate_limit::now_for(&headers, unix_now()),
+            ) {
                 self.hold_for_rate_limit(limit, attempts, &url, status.as_u16())?;
                 continue;
             }

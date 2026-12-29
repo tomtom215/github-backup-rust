@@ -95,6 +95,17 @@ pub enum MirrorError {
         url: String,
     },
 
+    /// The destination URL carries `user:password@`: the credential would be
+    /// passed to `git push` on its command line and appear in logs.
+    #[error(
+        "the mirror destination {url:?} carries credentials in the URL; pass the token with \
+         --mirror-token instead"
+    )]
+    CredentialsInUrl {
+        /// The configured base URL, with the credentials replaced by `<redacted>`.
+        url: String,
+    },
+
     /// The GitLab namespace (user or group) does not exist or the token
     /// cannot see it.
     #[error("GitLab namespace {namespace:?} was not found (or the token cannot access it)")]

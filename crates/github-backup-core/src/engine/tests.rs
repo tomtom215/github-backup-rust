@@ -204,6 +204,37 @@ async fn a_clean_run_reports_no_failures_and_records_incremental_state() {
     assert_eq!(listed.as_array().expect("array").len(), 2);
 }
 
+/// Under `--all` a token that may not read issues gets a warning, not a
+/// failure, and the repository counts as backed up.  Its incremental
+/// watermark must still not advance: the next run with access must fetch
+/// everything that changed meanwhile.
+#[tokio::test]
+async fn a_tolerated_refusal_leaves_no_watermark_for_the_repository() {
+    let root = tempfile::tempdir().expect("tempdir");
+    let storage = MemStorage::default();
+    let git = SpyGitRunner::default();
+    let client = MockBackupClient::new()
+        .with_user_repos(vec![repo("open"), repo("sealed")])
+        .with_error("issues:sealed", 403);
+    let opts = BackupOptions {
+        tolerate_forbidden: true,
+        ..opts()
+    };
+    let engine = engine_with(client, storage.clone(), git.clone(), root.path(), opts);
+
+    let stats = engine.run(OWNER).await.expect("run");
+
+    assert!(!stats.has_failures(), "{:?}", stats.failures());
+    assert_eq!(stats.repos_backed_up(), 2);
+    let saved = state(root.path()).expect("state written after a run");
+    assert!(saved.repos.contains_key("octocat/open"));
+    assert!(
+        !saved.repos.contains_key("octocat/sealed"),
+        "no watermark for a repository whose issues were refused: {:?}",
+        saved.repos.keys().collect::<Vec<_>>()
+    );
+}
+
 #[tokio::test]
 async fn repos_json_leaves_out_what_the_options_exclude() {
     let root = tempfile::tempdir().expect("tempdir");

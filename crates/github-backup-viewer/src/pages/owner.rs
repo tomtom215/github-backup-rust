@@ -139,7 +139,7 @@ fn index(site: &Site, repos: &[Summary], sections: &[(String, String)]) -> Resul
 
 /// A link to an `http(s)` URL from the backup, or just the text.
 fn ext_link(url: Option<&str>, text: &str) -> String {
-    match url.filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
+    match url.filter(|u| crate::html::is_web_url(u)) {
         Some(u) => format!("<a href=\"{}\">{}</a>", esc(u), esc(text)),
         None => esc(text),
     }

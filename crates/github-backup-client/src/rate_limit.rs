@@ -166,6 +166,22 @@ fn explicit_wait(headers: &HeaderMap, now_secs: u64) -> Option<u64> {
     })
 }
 
+/// The current time by the server's clock (`Date` header, RFC 9110
+/// IMF-fixdate) as Unix seconds, else by the local clock (`local_now`).
+///
+/// `X-RateLimit-Reset` is a timestamp on GitHub's clock.  A host whose clock
+/// runs ahead (an NTP-less container or NAS) would otherwise compute a wait
+/// of nothing, get the same refusal again and again, and exhaust the retry
+/// budget seconds before the window actually resets.
+pub(crate) fn now_for(headers: &HeaderMap, local_now: u64) -> u64 {
+    headers
+        .get("date")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|date| jiff::fmt::rfc2822::parse(date).ok())
+        .and_then(|zoned| u64::try_from(zoned.timestamp().as_second()).ok())
+        .unwrap_or(local_now)
+}
+
 fn parse_u64(headers: &HeaderMap, name: &str) -> Option<u64> {
     let value = headers.get(name)?.to_str().ok()?;
     value.trim().parse().ok()
@@ -447,5 +463,20 @@ mod tests {
         assert_eq!(classify_graphql(&exhausted, not_found, 1000), None);
         assert_eq!(classify_graphql(&exhausted, br#"{"data":{}}"#, 1000), None);
         assert_eq!(classify_graphql(&none, b"not json", 0), None);
+    }
+
+    #[test]
+    fn now_for_prefers_the_servers_date_header() {
+        let mut headers = HeaderMap::new();
+        headers.insert("date", "Wed, 21 Oct 2015 07:28:00 GMT".parse().unwrap());
+        assert_eq!(now_for(&headers, 1), 1_445_412_480);
+    }
+
+    #[test]
+    fn now_for_falls_back_to_the_local_clock() {
+        assert_eq!(now_for(&HeaderMap::new(), 42), 42);
+        let mut headers = HeaderMap::new();
+        headers.insert("date", "not a date".parse().unwrap());
+        assert_eq!(now_for(&headers, 42), 42);
     }
 }

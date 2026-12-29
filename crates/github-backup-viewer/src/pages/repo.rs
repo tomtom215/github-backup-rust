@@ -168,7 +168,7 @@ fn overview(site: &Site, repo: &Repo) -> Result<(), RenderError> {
     ] {
         fact(label, s(info, key).map(time).unwrap_or_default());
     }
-    if let Some(url) = s(info, "/html_url") {
+    if let Some(url) = s(info, "/html_url").filter(|u| crate::html::is_web_url(u)) {
         fact("On GitHub", format!("<a href=\"{0}\">{0}</a>", esc(url)));
     }
     b.push_str("</dl>\n");

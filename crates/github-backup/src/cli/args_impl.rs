@@ -360,6 +360,7 @@ impl Args {
         self.issues |= cfg.issues.unwrap_or(false);
         self.issue_comments |= cfg.issue_comments.unwrap_or(false);
         self.issue_events |= cfg.issue_events.unwrap_or(false);
+        self.issue_relations |= cfg.issue_relations.unwrap_or(false);
         self.pulls |= cfg.pulls.unwrap_or(false);
         self.pull_comments |= cfg.pull_comments.unwrap_or(false);
         self.pull_commits |= cfg.pull_commits.unwrap_or(false);
@@ -439,6 +440,7 @@ impl Args {
             issues: self.issues,
             issue_comments: self.issue_comments,
             issue_events: self.issue_events,
+            issue_relations: self.issue_relations,
             pulls: self.pulls,
             pull_comments: self.pull_comments,
             pull_commits: self.pull_commits,

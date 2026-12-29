@@ -415,6 +415,7 @@ impl Job {
         path_to_str(&self.dest)?;
         if self.dest.exists() {
             info!(dest = %self.dest.display(), "repository exists, updating mirror");
+            self.ensure_mirror_refspec()?;
             // `git fetch --all` rather than `git remote update` because it
             // accepts `--progress`; the mirror refspec (`+refs/*:refs/*`)
             // updates every ref, force-pushed branches and moved tags included.
@@ -423,6 +424,28 @@ impl Job {
         } else {
             info!(url = %self.url, dest = %self.dest.display(), "cloning bare mirror");
             self.fresh_clone(&["clone", "--progress", "--mirror", &self.url, DEST])
+        }
+    }
+
+    /// Gives a clone made by `git clone --bare` (an earlier run with
+    /// `--clone-type bare`) the fetch refspec of a mirror.
+    ///
+    /// A bare clone has no `remote.origin.fetch`, so `git fetch --all` would
+    /// exit 0 having fetched nothing, forever, and every run would report
+    /// the frozen clone as up to date.  A clone that has a refspec is left
+    /// as it is.
+    fn ensure_mirror_refspec(&self) -> Result<(), CoreError> {
+        match self.run_update(&["config", "--get", "remote.origin.fetch"]) {
+            Ok(()) => Ok(()),
+            Err(CoreError::GitFailed { .. }) => {
+                info!(
+                    dest = %self.dest.display(),
+                    "the clone has no fetch refspec (made with --clone-type bare); configuring it as a mirror"
+                );
+                self.run_update(&["config", "remote.origin.fetch", "+refs/*:refs/*"])?;
+                self.run_update(&["config", "remote.origin.mirror", "true"])
+            }
+            Err(e) => Err(e),
         }
     }
 
@@ -1136,11 +1159,12 @@ exit 128"#,
             .expect("update");
         let calls = std::fs::read_to_string(&seen).expect("calls");
         let lines: Vec<String> = calls.lines().map(subcommand).collect();
+        assert_eq!(lines[0], "config --get remote.origin.fetch", "{lines:?}");
         assert_eq!(
-            lines[0], "fetch --progress --no-prune --no-prune-tags --all",
+            lines[1], "fetch --progress --no-prune --no-prune-tags --all",
             "{lines:?}"
         );
-        assert_eq!(lines[1], "lfs fetch --all origin", "{lines:?}");
+        assert_eq!(lines[2], "lfs fetch --all origin", "{lines:?}");
     }
 
     /// git must never be able to prompt (cron/Docker have no terminal) and
@@ -1369,7 +1393,11 @@ case " $* " in *" fsck "*) echo "error: object 1234 is corrupt" >&2; exit 2;; es
             .await
             .expect("update");
         let argv = std::fs::read_to_string(&log).expect("argv log");
-        let lines: Vec<String> = argv.lines().map(subcommand).collect();
+        let lines: Vec<String> = argv
+            .lines()
+            .map(subcommand)
+            .filter(|line| !line.starts_with("config "))
+            .collect();
         assert_eq!(lines.len(), 2, "{argv}");
         assert!(lines[0].starts_with("clone --progress --mirror "), "{argv}");
         assert_eq!(
@@ -1777,6 +1805,49 @@ mod prune_tests {
             ..CloneOptions::unauthenticated()
         };
         ProcessGitRunner::new().mirror_clone(url, dest, &opts).await
+    }
+
+    /// A clone made with `--clone-type bare` has no fetch refspec, so a
+    /// later run in mirror mode would `fetch --all` nothing, forever.  The
+    /// mirror update configures the refspec first, and so fetches the new
+    /// commit.
+    #[tokio::test]
+    async fn a_mirror_update_of_a_bare_clone_configures_the_refspec_and_fetches() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let url = origin_with_branches(dir.path(), &[]);
+        let dest = dir.path().join("r.git");
+        ProcessGitRunner::new()
+            .bare_clone(&url, &dest, &CloneOptions::unauthenticated())
+            .await
+            .expect("bare clone");
+        let probe = Command::new("git")
+            .args(["config", "--get", "remote.origin.fetch"])
+            .current_dir(&dest)
+            .output()
+            .expect("run git");
+        assert!(!probe.status.success(), "a bare clone has no fetch refspec");
+        let before = git(&dest, &["rev-parse", "refs/heads/main"]);
+
+        git(
+            &dir.path().join("origin"),
+            &["commit", "-q", "--allow-empty", "-m", "later"],
+        );
+        mirror(&url, &dest, false).await.expect("mirror update");
+
+        assert_eq!(
+            git(&dest, &["config", "--get", "remote.origin.fetch"]).trim(),
+            "+refs/*:refs/*"
+        );
+        assert_eq!(
+            git(&dest, &["config", "--get", "remote.origin.mirror"]).trim(),
+            "true"
+        );
+        let after = git(&dest, &["rev-parse", "refs/heads/main"]);
+        assert_ne!(before, after, "the new commit was fetched");
+        assert_eq!(
+            after.trim(),
+            git(&dir.path().join("origin"), &["rev-parse", "HEAD"]).trim()
+        );
     }
 
     #[tokio::test]

@@ -11,7 +11,8 @@ use std::sync::{Arc, Mutex};
 use serde_json::{json, Value};
 
 use github_backup_client::{
-    AssetSink, AttachmentDownload, BackupClient, BoxFuture, ClientError, NodePage,
+    AssetSink, AttachmentDownload, BackupClient, BoxFuture, ClientError, IssueDependencies,
+    NodePage,
 };
 use github_backup_types::{
     Branch, Collaborator, CommitComment, DeployKey, Environment, Gist, GistComment, Hook, Issue,
@@ -422,15 +423,19 @@ impl BackupClient for MockBackupClient {
         ready(self.page("org_repos", org, |_| Vec::new()))
     }
 
-    /// The `"repository"` raw element whose `name` matches, else the listed
+    /// The `"repository"` raw element whose `name` matches (or whose
+    /// test-only `renamed_from` names the requested repository: GitHub
+    /// answers the new object for a renamed repository), else the listed
     /// repository of that name with its JSON, else 404.
     fn get_repository<'a>(&'a self, _owner: &'a str, repo: &'a str) -> Fut<'a, Raw<Repository>> {
         let result = self.call("repository", repo).and_then(|()| {
             let data = self.inner.lock().unwrap();
-            let raw = data
-                .raw
-                .get("repository")
-                .and_then(|values| values.iter().find(|v| v["name"] == repo).cloned());
+            let raw = data.raw.get("repository").and_then(|values| {
+                values
+                    .iter()
+                    .find(|v| v["name"] == repo || v["renamed_from"] == repo)
+                    .cloned()
+            });
             let listed = data
                 .user_repos
                 .iter()
@@ -521,6 +526,29 @@ impl BackupClient for MockBackupClient {
         issue_number: u64,
     ) -> Fut<'a, Page<IssueEvent>> {
         ready(self.page("issue_events", &issue_number.to_string(), |_| Vec::new()))
+    }
+
+    fn list_sub_issues<'a>(
+        &'a self,
+        _owner: &'a str,
+        _repo: &'a str,
+        issue_number: u64,
+    ) -> Fut<'a, Page<Issue>> {
+        ready(self.page("sub_issues", &issue_number.to_string(), |_| Vec::new()))
+    }
+
+    fn list_issue_dependencies<'a>(
+        &'a self,
+        _owner: &'a str,
+        _repo: &'a str,
+        issue_number: u64,
+        direction: IssueDependencies,
+    ) -> Fut<'a, Page<Issue>> {
+        let endpoint = match direction {
+            IssueDependencies::BlockedBy => "issue_blocked_by",
+            IssueDependencies::Blocking => "issue_blocking",
+        };
+        ready(self.page(endpoint, &issue_number.to_string(), |_| Vec::new()))
     }
 
     fn list_repo_issue_comments_since<'a>(

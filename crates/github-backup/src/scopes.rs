@@ -57,6 +57,7 @@ fn scopes_for(opts: &BackupOptions) -> BTreeSet<&'static str> {
         || opts.issues
         || opts.issue_comments
         || opts.issue_events
+        || opts.issue_relations
         || opts.pulls
         || opts.pull_comments
         || opts.pull_commits

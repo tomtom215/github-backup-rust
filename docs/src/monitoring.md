@@ -307,8 +307,8 @@ What happens each run:
   many issues the repository has.  The complete list is asked for instead
   when the stored file is missing or damaged, or the watermark was recorded
   by a run that did not back that list up.
-* The per-item requests (`issue_comments`, `issue_events`, `pull_comments`,
-  `pull_commits`, `pull_reviews`) are skipped for an issue or pull request
+* The per-item requests (`issue_comments`, `issue_events`, `issue_relations`,
+  `pull_comments`, `pull_commits`, `pull_reviews`) are skipped for an issue or pull request
   that has not been updated since the watermark and whose files are already
   on disk.  A missing file is always fetched.
 * Git clones are updated with `git fetch`, never cloned again.  The fetch is

@@ -59,11 +59,15 @@ pub mod proxy;
 mod rate_limit;
 mod token;
 
-pub use api_client::{AssetSink, AttachmentDownload, BackupClient, BoxFuture, NodePage};
+pub use api_client::{
+    AssetSink, AttachmentDownload, BackupClient, BoxFuture, IssueDependencies, NodePage,
+};
 pub use client::{AccountKind, GitHubClient, Installation};
 pub use error::ClientError;
 pub use pagination::parse_next_link;
-pub use proxy::{native_tls_config, tls_config_builder, ProxyClient, ProxyConnector, ProxySettings};
+pub use proxy::{
+    native_tls_config, tls_config_builder, ProxyClient, ProxyConnector, ProxySettings,
+};
 pub use rate_limit::RateLimitInfo;
 pub use token::{GitToken, TokenSource};
 

@@ -392,8 +392,8 @@ impl S3Error {
     pub fn hint(&self) -> Option<String> {
         match self {
             Self::Transport { connect: true, .. } => Some(
-                "cannot reach the endpoint; check --s3-endpoint, DNS and firewall (the S3 client \
-                 connects directly and does not use HTTPS_PROXY)"
+                "cannot reach the endpoint; check --s3-endpoint, DNS, the firewall and, when \
+                 set, HTTPS_PROXY / NO_PROXY (the S3 client goes through the proxy they name)"
                     .to_string(),
             ),
             Self::Timeout { .. } => Some(

@@ -50,6 +50,7 @@ pub struct ConfigState {
     pub issues: bool,
     pub issue_comments: bool,
     pub issue_events: bool,
+    pub issue_relations: bool,
     pub pulls: bool,
     pub pull_comments: bool,
     pub pull_commits: bool,
@@ -169,6 +170,7 @@ impl Default for ConfigState {
             issues: false,
             issue_comments: false,
             issue_events: false,
+            issue_relations: false,
             pulls: false,
             pull_comments: false,
             pull_commits: false,
@@ -277,6 +279,7 @@ impl ConfigState {
             issues,
             issue_comments,
             issue_events,
+            issue_relations,
             pulls,
             pull_comments,
             pull_commits,
@@ -382,6 +385,7 @@ impl ConfigState {
             issues: *issues,
             issue_comments: *issue_comments,
             issue_events: *issue_events,
+            issue_relations: *issue_relations,
             pulls: *pulls,
             pull_comments: *pull_comments,
             pull_commits: *pull_commits,
@@ -446,6 +450,7 @@ impl ConfigState {
             issues,
             issue_comments,
             issue_events,
+            issue_relations,
             pulls,
             pull_comments,
             pull_commits,
@@ -505,6 +510,7 @@ impl ConfigState {
             issues: *issues,
             issue_comments: *issue_comments,
             issue_events: *issue_events,
+            issue_relations: *issue_relations,
             pulls: *pulls,
             pull_comments: *pull_comments,
             pull_commits: *pull_commits,
@@ -611,6 +617,7 @@ impl ConfigState {
             && self.issues
             && self.issue_comments
             && self.issue_events
+            && self.issue_relations
             && self.pulls
             && self.pull_comments
             && self.pull_commits
@@ -650,6 +657,7 @@ impl ConfigState {
         self.issues = val;
         self.issue_comments = val;
         self.issue_events = val;
+        self.issue_relations = val;
         self.pulls = val;
         self.pull_comments = val;
         self.pull_commits = val;

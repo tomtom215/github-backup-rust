@@ -9,6 +9,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`--issue-relations`** (config `issue_relations`, part of `--all`): the
+  sub-issues and the blocked-by / blocking dependencies of every issue, from
+  `GET /repos/{o}/{r}/issues/{n}/sub_issues` and `.../dependencies/blocked_by`
+  and `/blocking`, as `issue_relations/<n>.json` (`{"sub_issues", "blocked_by",
+  "blocking"}`, each an array of issue objects).  Only the lists the issue's
+  `sub_issues_summary` and `issue_dependencies_summary` count are requested;
+  the file is a snapshot of the current relations and is skipped for
+  unchanged issues on an incremental run.
+
+### Changed
+
+- Toolchain **Rust 1.101.0** (`rust-toolchain.toml`, the Docker image), base
+  image **Alpine 3.25**; the minimum supported Rust version stays 1.89.
+- Dependencies refreshed (`cargo update`, 84 packages); `base64` 0.23
+  without its default `simd-unsafe` feature; GitHub Actions pins updated
+  (`taiki-e/install-action` v2.91.4, `EmbarkStudios/cargo-deny-action` v2.1.5,
+  `zizmorcore/zizmor-action` v0.9.2, `actions/upload-pages-artifact` v5.0.1).
+- Every rustls client configuration is built by one helper with the
+  `aws-lc-rs` provider (rustls 0.23.49 deprecates `ClientConfig::builder`).
+- The GitHub API version header stays `2022-11-28` on purpose, documented in
+  ARCHITECTURE.md: the `2026-03-10` version removes fields from the objects.
+- A tolerated refusal (`--all`) of issues, pull requests or discussions
+  still counts the repository as backed up, but its incremental watermark no
+  longer advances: the items changed while access was refused are fetched
+  by the next run that may read them.
+- A 404 for a repository's webhooks or deploy keys is a refusal (GitHub
+  hides them from a token without admin access), reported as such, not an
+  absent category that silently leaves no file.
+- Configuration file parse errors name the line and no longer quote it (the
+  file holds credentials and the error is logged).
+- A mirror destination URL carrying `user:token@` is refused with a message
+  pointing at `--mirror-token` (the token would go on git's command line).
+- The S3 transport-failure hint names `HTTPS_PROXY` / `NO_PROXY`.
+- The container entrypoint prints `--help` only when it is given no arguments
+  and no credential (`GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_APP_ID`) is set.
+
+### Fixed
+
+- **Advisories**: `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650, -0659 in
+  1.0.154) and the yanked `serde` 1.0.229, `serde_core`, `serde_derive` and
+  `pin-project-lite` releases, which had failed the daily audit.
+- **Rate-limit waits are computed from the server's `Date` header.**
+  `X-RateLimit-Reset` is on GitHub's clock; with a local clock ahead the
+  wait ended before the window did, the same 403 came back and the retry
+  budget was spent in seconds.
+- **A mirror-mode update of a clone made with `--clone-type bare` fetched
+  nothing, forever**: `git clone --bare` writes no fetch refspec, so
+  `git fetch --all` exited 0 without refs.  The update now configures
+  `remote.origin.fetch = +refs/*:refs/*` and `remote.origin.mirror` first.
+- **Repository details naming another repository** (renamed between the
+  listing and `GET /repos/{o}/{r}`) stop that repository's backup with a
+  failure instead of letting the server's name become a directory name.
+- **S3 response bodies are read under the idle timeout**: a slow but moving
+  download was cut off after 60 s in total.
+- **Viewer**: an `html_url` or discussion `url` that is not `http(s)://`
+  (such as `javascript:`) is never rendered as a link.
+- healthchecks.io: `/fail` is inserted before the URL's query string, not
+  appended after it.
+- GitHub Enterprise Server: the OAuth login host is derived correctly from an
+  `https://api.<host>/api/v3` API URL; the device-flow `slow_down` interval
+  cannot overflow.
+- An attachment download interrupted by a killed run leaves a file named as
+  a temporary file (`.incoming.part-0-0`), which the next run's sweep
+  removes instead of keeping it as a backup file.
+
 ## [0.4.0] — 2026-11-23
 
 A full audit of the tool: data-loss fixes, safer defaults that need no

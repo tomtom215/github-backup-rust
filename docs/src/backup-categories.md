@@ -27,6 +27,9 @@ properties, GitHub's key order), not a summary: see
 | `full` | `git clone --no-local` into `repos/<repo>/` | `git fetch --update-head-ok origin` into local branches, `origin/*` and tags, then `git reset --hard` | A working tree you can browse or build; not pushed by `--mirror-to` |
 | `shallow:<n>` | `git clone --mirror --no-single-branch --depth <n>` | `git fetch --depth <n>` | Limited history to save disk space; not an archive |
 
+A clone made as `bare` is updated as a mirror when a later run uses the
+`mirror` type: the update configures the mirror refspec first, then fetches.
+
 Every update also passes the pruning choice explicitly (`--prune`, or
 `--no-prune --no-prune-tags`), so a `fetch.prune` or `fetch.pruneTags` setting
 in your own git configuration never deletes refs the backup keeps.
@@ -115,6 +118,7 @@ installed on selected repositories).
 | `--issues` | Issue metadata (title, body, state, labels, assignees) |
 | `--issue-comments` | Comment threads of every issue **and pull request** (a PR's conversation) |
 | `--issue-events` | Events of every issue and pull request (`closed`, `labeled`, `assigned`, ...) |
+| `--issue-relations` | Sub-issues and blocked-by / blocking dependencies of every issue |
 
 Issues and pull requests share one number space, and GitHub's issues API lists
 pull requests too, so `--issue-comments` and `--issue-events` also write
@@ -126,13 +130,21 @@ come from `/issues/<n>/events`; the richer `/timeline` (cross-references,
 commits, reviews) is not fetched.  The issue count in the summary does not
 include pull requests.
 
-An issue whose comments or events cannot be fetched is recorded as a failure
+`--issue-relations` writes `issue_relations/<n>.json` for every issue whose
+object counts sub-issues or dependencies (`sub_issues_summary`,
+`issue_dependencies_summary`): `{"sub_issues": [...], "blocked_by": [...],
+"blocking": [...]}`, each an array of issue objects as GitHub lists them.
+It is the current state (a relation removed on GitHub is removed from the
+file), and an issue without any relation gets no file unless an earlier run
+wrote one.
+
+An issue whose comments, events or relations cannot be fetched is recorded as a failure
 and the other issues are still backed up; an issue deleted in the meantime
 (404/410) is skipped.  Incremental: a later run lists only the issues updated
 since the repository's watermark and merges them into `issues.json`; see
 [Issues and Pull Requests](issues-and-prs.md).
 
-Output: `<output>/<owner>/json/repos/<repo>/issues.json`, `issue_comments/<n>.json`, `issue_events/<n>.json`
+Output: `<output>/<owner>/json/repos/<repo>/issues.json`, `issue_comments/<n>.json`, `issue_events/<n>.json`, `issue_relations/<n>.json`
 
 ---
 

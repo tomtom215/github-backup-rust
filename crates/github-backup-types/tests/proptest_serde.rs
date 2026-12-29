@@ -621,6 +621,7 @@ proptest! {
         issues in any::<bool>(),
         issue_comments in any::<bool>(),
         issue_events in any::<bool>(),
+        issue_relations in any::<bool>(),
         pulls in any::<bool>(),
         pull_comments in any::<bool>(),
         pull_commits in any::<bool>(),
@@ -655,7 +656,7 @@ proptest! {
             repositories, forks, private, prefer_ssh,
             clone_type: CloneType::Mirror,
             lfs, prune,
-            issues, issue_comments, issue_events,
+            issues, issue_comments, issue_events, issue_relations,
             pulls, pull_comments, pull_commits, pull_reviews,
             labels, milestones, releases, release_assets,
             hooks, security_advisories, wikis,
@@ -695,6 +696,7 @@ proptest! {
         prop_assert_eq!(decoded.issues, opts.issues);
         prop_assert_eq!(decoded.issue_comments, opts.issue_comments);
         prop_assert_eq!(decoded.issue_events, opts.issue_events);
+        prop_assert_eq!(decoded.issue_relations, opts.issue_relations);
         prop_assert_eq!(decoded.pulls, opts.pulls);
         prop_assert_eq!(decoded.pull_comments, opts.pull_comments);
         prop_assert_eq!(decoded.pull_commits, opts.pull_commits);

@@ -88,6 +88,8 @@ pub struct ConfigFile {
     pub issue_comments: Option<bool>,
     /// Back up issue timeline events.
     pub issue_events: Option<bool>,
+    /// Back up each issue's sub-issues and dependencies.
+    pub issue_relations: Option<bool>,
     /// Back up pull request metadata.
     pub pulls: Option<bool>,
     /// Back up pull request review comments.
@@ -318,9 +320,10 @@ impl ConfigFile {
     /// # Errors
     ///
     /// Returns an error string if the TOML is malformed or contains
-    /// type-incompatible values.
+    /// type-incompatible values.  The string names the line, never quotes
+    /// it: a configuration file holds credentials, and the error is logged.
     pub fn from_toml_str(s: &str) -> Result<Self, String> {
-        toml::from_str(s).map_err(|e| e.to_string())
+        toml::from_str(s).map_err(|e| describe_toml_error(&e, s))
     }
 
     /// Reads and parses a [`ConfigFile`] from a file on disk.
@@ -334,6 +337,18 @@ impl ConfigFile {
             .map_err(|e| format!("cannot read config file '{}': {e}", path.display()))?;
         Self::from_toml_str(&content)
             .map_err(|e| format!("invalid config file '{}': {e}", path.display()))
+    }
+}
+
+/// `toml`'s message and the line it points at, without the source line
+/// that `toml::de::Error`'s `Display` quotes (it can hold a token).
+fn describe_toml_error(error: &toml::de::Error, source: &str) -> String {
+    match error.span() {
+        Some(span) => {
+            let line = source[..span.start.min(source.len())].matches('\n').count() + 1;
+            format!("{} (line {line})", error.message())
+        }
+        None => error.message().to_string(),
     }
 }
 

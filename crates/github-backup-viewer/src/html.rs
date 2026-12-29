@@ -188,6 +188,13 @@ impl Page {
     }
 }
 
+/// `true` for a URL a page may link to as an external address: `http://`
+/// or `https://`.  Every other scheme in a backup file (a tampered backup;
+/// GitHub never returns one) is shown as text instead.
+pub(crate) fn is_web_url(url: &str) -> bool {
+    url.starts_with("https://") || url.starts_with("http://")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

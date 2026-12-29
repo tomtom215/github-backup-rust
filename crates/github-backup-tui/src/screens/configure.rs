@@ -197,6 +197,10 @@ fn category_labels(cfg: &ConfigState) -> Vec<(&'static str, bool)> {
         ("Packages", cfg.packages),
         ("Commit Comments", cfg.commit_comments),
         ("Attachments", cfg.attachments),
+        (
+            "Issue Relations (sub-issues, dependencies)",
+            cfg.issue_relations,
+        ),
     ]
 }
 

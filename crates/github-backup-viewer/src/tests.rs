@@ -70,7 +70,7 @@ fn fixture(root: &Path) -> PathBuf {
              "pull_request": {"url": "x", "merged_at": "2024-02-02T00:00:00Z"},
              "created_at": "2024-02-01T00:00:00Z"},
             {"number": 3, "title": "closed issue", "state": "closed", "user": null,
-             "created_at": "2024-03-01T00:00:00Z"},
+             "html_url": "javascript:alert(1)", "created_at": "2024-03-01T00:00:00Z"},
             {"number": 4, "title": "PR only in issues.json", "state": "open",
              "pull_request": {"url": "y"}, "user": user("carol"),
              "created_at": "2024-03-02T00:00:00Z"}
@@ -562,6 +562,11 @@ fn pages_show_the_backed_up_data() {
         pr.contains("Fixes <a href=\"../../../repos/evil/issues/1.html\">#1</a>"),
         "{pr}"
     );
+
+    // A hostile `html_url` is not a link at all (assert_inert covers every
+    // page; this names the case).
+    let closed = read("repos/evil/issues/3.html");
+    assert!(!closed.contains("javascript:"), "{closed}");
 
     let issue = read("repos/evil/issues/1.html");
     let labeled = issue.find("added the label").unwrap();
