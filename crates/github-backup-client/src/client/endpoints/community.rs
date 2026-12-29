@@ -21,7 +21,7 @@ use github_backup_types::{
 
 use crate::error::ClientError;
 
-use super::super::{GitHubClient, API_VERSION_HEADER, PER_PAGE};
+use super::super::{API_VERSION_HEADER, GitHubClient, PER_PAGE};
 use super::encode_segment;
 
 /// The most field ids one item listing may name (`fields` has `maxItems: 50`).

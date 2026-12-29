@@ -115,8 +115,10 @@ mod tests {
         .await
         .expect("ok");
 
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/hooks.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/hooks.json")))
+                .is_some()
+        );
     }
 }

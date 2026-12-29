@@ -9,7 +9,8 @@ github-backup octocat --token $GITHUB_TOKEN --output /backup \
   --repositories \
   --issues \
   --issue-comments \
-  --issue-events
+  --issue-events \
+  --issue-relations
 ```
 
 ### What is backed up
@@ -36,6 +37,17 @@ conversation thread under the description; inline review comments are
 renamed, locked, merged, ...  (GitHub's separate `/timeline`, with
 cross-references and commits, is not fetched.)
 
+**`--issue-relations`** saves, for every issue whose object counts any
+(`sub_issues_summary.total`, `issue_dependencies_summary.total_blocked_by`
+and `total_blocking`), its sub-issues from `/issues/<n>/sub_issues` and its
+dependencies from `/issues/<n>/dependencies/blocked_by` and `/blocking`, as
+one file `{"sub_issues": [...], "blocked_by": [...], "blocking": [...]}` of
+issue objects.  Unlike the other per-issue files it is a **snapshot** of the
+current relations, so a relation removed on GitHub disappears from it; an
+issue that has none gets no file unless an earlier run wrote one (then the
+file is rewritten with empty arrays).  The parent of a sub-issue is in the
+issue object itself (`parent_issue_url`).
+
 When Issues are switched off for a repository, GitHub answers the issue
 listing with `410 Gone`: there is no `issues.json`, which is not a failure,
 and the conversation and events of every pull request are still fetched.
@@ -58,7 +70,8 @@ reported and the remaining issues are still backed up.
 json/repos/<repo>/
 ├── issues.json              ← array of issue objects (pull requests included)
 ├── issue_comments/<n>.json  ← comments of issue or pull request <n>
-└── issue_events/<n>.json    ← events of issue or pull request <n>
+├── issue_events/<n>.json    ← events of issue or pull request <n>
+└── issue_relations/<n>.json ← sub-issues and dependencies of issue <n>
 ```
 
 ### JSON schema excerpt
@@ -141,6 +154,7 @@ json/repos/<repo>/
 | `--pull-commits` | 1 per PR |
 | `--pull-reviews` | 1 per PR |
 | `--issue-comments`, `--issue-events` | 1 per issue **and PR** each |
+| `--issue-relations` | up to 3 per issue, only for the lists the issue's summaries count (none for an issue without relations) |
 | `--pull-commits` on a PR with 250+ commits | 1 per 100 commits (comparison) |
 | `--issue-comments` / `--pull-comments` on a later run | 1 paginated list of the comments created or edited since the watermark |
 

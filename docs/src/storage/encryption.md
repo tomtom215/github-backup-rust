@@ -27,8 +27,8 @@ objects cannot be recovered.**
   detection (any change to an object makes decryption fail).
 * **Not protected:** object **names** (they contain your private repository
   names, for example `.../repos/<repo>/issues.json.enc`), object **sizes**
-  (plaintext size + 40 bytes + 16 bytes per started 64 KiB), and upload
-  timing. Anyone who can list the bucket sees those.
+  (plaintext size + 40 bytes + 16 bytes per started 64 KiB; an empty file
+  is 56 bytes), and upload timing. Anyone who can list the bucket sees those.
 * **Not protected: swapping and rollback.** The object name is not
   authenticated, so someone with write access to the bucket (but not the key)
   can swap two encrypted objects, or put back an older valid version of one;

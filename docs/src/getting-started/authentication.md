@@ -93,7 +93,7 @@ failures it reports.
 | Flags | Classic scope | Fine-grained permission |
 |-------|---------------|-------------------------|
 | `--repositories`, `--wikis` | `repo` for private repositories, none for public | Contents: read, Metadata: read |
-| `--issues`, `--issue-comments`, `--issue-events`, `--labels`, `--milestones` | `repo` (private) | Issues: read (pull request items also Pull requests: read) |
+| `--issues`, `--issue-comments`, `--issue-events`, `--issue-relations`, `--labels`, `--milestones` | `repo` (private) | Issues: read (pull request items also Pull requests: read) |
 | `--pulls`, `--pull-comments`, `--pull-commits`, `--pull-reviews` | `repo` (private) | Pull requests: read |
 | `--releases`, `--release-assets`, `--branches`, `--topics` | `repo` (private) | Contents: read, Metadata: read |
 | `--branches` protection rules, `--deploy-keys`, `--collaborators` | `repo`, and admin rights on the repository | Administration: read |
@@ -187,7 +187,7 @@ account or a long-lived personal token:
 | Flags | GitHub App permission |
 |-------|-----------------------|
 | `--repositories`, `--wikis`, `--releases`, `--release-assets`, `--branches`, `--topics`, commit comments | Repository: Contents, Metadata |
-| `--issues`, `--issue-comments`, `--issue-events`, `--labels`, `--milestones` | Repository: Issues (pull request items also Pull requests) |
+| `--issues`, `--issue-comments`, `--issue-events`, `--issue-relations`, `--labels`, `--milestones` | Repository: Issues (pull request items also Pull requests) |
 | `--pulls`, `--pull-comments`, `--pull-commits`, `--pull-reviews` | Repository: Pull requests |
 | `--branches` protection rules, `--deploy-keys`, `--collaborators` | Repository: Administration |
 | `--hooks` | Repository: Webhooks |

@@ -182,14 +182,14 @@ pub fn check_git_binary() -> Check {
     match Command::new("git").arg("--version").output() {
         Ok(o) if o.status.success() => {
             let stdout = String::from_utf8_lossy(&o.stdout).trim().to_string();
-            if let Some((maj, min)) = parse_git_version(&stdout) {
-                if (maj, min) < (MIN_MAJOR, MIN_MINOR) {
-                    return Check::warn(
-                        "git binary",
-                        format!("found {stdout}"),
-                        format!("recommend git ≥ {MIN_MAJOR}.{MIN_MINOR}"),
-                    );
-                }
+            if let Some((maj, min)) = parse_git_version(&stdout)
+                && (maj, min) < (MIN_MAJOR, MIN_MINOR)
+            {
+                return Check::warn(
+                    "git binary",
+                    format!("found {stdout}"),
+                    format!("recommend git ≥ {MIN_MAJOR}.{MIN_MINOR}"),
+                );
             }
             Check::pass("git binary", stdout)
         }
@@ -823,11 +823,13 @@ mod tests {
             Err(ClientError::Pagination("a loop".into())),
         );
         assert_eq!(checks[0].label, "API connectivity");
-        assert!(checks[0]
-            .hint
-            .as_deref()
-            .unwrap()
-            .contains("next-page link"));
+        assert!(
+            checks[0]
+                .hint
+                .as_deref()
+                .unwrap()
+                .contains("next-page link")
+        );
         let checks = interpret_api_result(
             "https://api.github.com",
             true,

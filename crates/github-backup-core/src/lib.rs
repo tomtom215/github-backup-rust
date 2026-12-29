@@ -53,6 +53,6 @@ pub use error::CoreError;
 pub use events::{EngineEvent, EngineEventTx};
 pub use git::{GitRunner, ProcessGitRunner};
 pub use lock::BackupLock;
-pub use manifest::{verify_manifest, write_manifest, VerifyReport};
+pub use manifest::{VerifyReport, verify_manifest, write_manifest};
 pub use stats::{BackupStats, Failure};
 pub use storage::{FsStorage, Storage};

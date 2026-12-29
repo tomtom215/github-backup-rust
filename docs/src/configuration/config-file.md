@@ -95,6 +95,7 @@ private          = true
 issues           = true
 issue_comments   = true
 issue_events     = false
+issue_relations  = false
 
 pulls            = true
 pull_comments    = true
@@ -261,6 +262,7 @@ GITHUB_TOKEN=ghp_xxx MIRROR_TOKEN=cb_xxx \
 | `issues` | bool | `false` | Back up issues |
 | `issue_comments` | bool | `false` | Back up issue comments |
 | `issue_events` | bool | `false` | Back up issue events |
+| `issue_relations` | bool | `false` | Back up sub-issues and blocked-by / blocking dependencies |
 | `pulls` | bool | `false` | Back up pull requests |
 | `pull_comments` | bool | `false` | Back up PR comments |
 | `pull_commits` | bool | `false` | Back up PR commits |

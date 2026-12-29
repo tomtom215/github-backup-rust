@@ -17,7 +17,7 @@ use tracing::{debug, info};
 
 use crate::config::GitLabConfig;
 use crate::error::MirrorError;
-use crate::http::{encode_segment, ApiHttp, Response};
+use crate::http::{ApiHttp, Response, encode_segment};
 use crate::push::verify_ours;
 use crate::runner::MirrorDestination;
 
@@ -237,8 +237,8 @@ impl MirrorDestination for GitLabClient {
 mod tests {
     use super::*;
     use crate::http::fake::FakeApi;
-    use std::sync::atomic::{AtomicU32, Ordering};
     use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
 
     const MARKER: &str = "GitHub mirror of octo/r";
 
@@ -304,10 +304,11 @@ mod tests {
         let body: serde_json::Value = serde_json::from_str(&post.body).unwrap();
         assert_eq!(body["namespace_id"], 77, "{body}");
         assert_eq!(body["path"], "r", "{body}");
-        assert!(post
-            .headers
-            .iter()
-            .any(|(k, v)| k == "private-token" && v == "glpat-secret"));
+        assert!(
+            post.headers
+                .iter()
+                .any(|(k, v)| k == "private-token" && v == "glpat-secret")
+        );
     }
 
     #[tokio::test]
@@ -362,8 +363,8 @@ mod tests {
                                 (1.., Some(description)) => (
                                     200,
                                     format!(
-                                    "{{\"description\":\"{description}\",\"empty_repo\":false}}"
-                                ),
+                                        "{{\"description\":\"{description}\",\"empty_repo\":false}}"
+                                    ),
                                 ),
                                 _ => (404, "{}".into()),
                             }

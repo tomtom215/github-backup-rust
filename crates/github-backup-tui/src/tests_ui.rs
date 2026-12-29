@@ -4,13 +4,13 @@
 //! Render and flow tests: what the screens actually show, at several sizes,
 //! and how the backup life cycle (start, cancel, finish, fail) moves the UI.
 
+use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyModifiers};
-use ratatui::Terminal;
 
 use github_backup_core::{BackupStats, Failure};
 
-use crate::app::{handle_backup_event, handle_key_dispatch, handle_paste, App, InitialConfig};
+use crate::app::{App, InitialConfig, handle_backup_event, handle_key_dispatch, handle_paste};
 use crate::event::BackupEvent;
 use crate::state::{LogLine, Outcome, RepoStatus, RunStatus, Screen};
 

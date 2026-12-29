@@ -20,7 +20,7 @@
 //! Every query also asks for `rateLimit { cost remaining resetAt }`, which is
 //! logged at debug level and not part of the returned data.
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tracing::debug;
 
 use crate::api_client::NodePage;
@@ -350,7 +350,7 @@ fn malformed(what: &str) -> ClientError {
 mod tests {
     use std::sync::{Arc, Mutex};
 
-    use serde_json::{json, Value};
+    use serde_json::{Value, json};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 

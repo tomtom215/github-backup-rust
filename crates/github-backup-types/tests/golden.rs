@@ -313,10 +313,12 @@ fn issue_that_is_a_pull_request_with_a_null_stub() {
 
     assert_eq!(page.unparsed_count(), 0);
     assert!(page[0].is_pull_request());
-    assert!(page[0]
-        .pull_request
-        .as_ref()
-        .is_some_and(|s| s.url.is_none()));
+    assert!(
+        page[0]
+            .pull_request
+            .as_ref()
+            .is_some_and(|s| s.url.is_none())
+    );
 }
 
 #[test]

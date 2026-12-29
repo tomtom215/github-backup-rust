@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     label::Label,
     milestone::Milestone,
-    user::{deserialize_user_or_empty, User},
+    user::{User, deserialize_user_or_empty},
 };
 
 /// A GitHub pull request as returned by the pull request *list*

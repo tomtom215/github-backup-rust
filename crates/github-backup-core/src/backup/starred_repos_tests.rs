@@ -97,8 +97,8 @@ async fn empty_starred_list_writes_queue_with_no_items() {
 
 #[tokio::test]
 async fn repos_are_cloned_into_subdirectory() {
-    use github_backup_types::user::User;
     use github_backup_types::Repository;
+    use github_backup_types::user::User;
 
     let repo = Repository {
         id: 1,
@@ -159,9 +159,9 @@ async fn repos_are_cloned_into_subdirectory() {
 
 #[tokio::test]
 async fn a_finished_queue_is_refreshed_on_the_next_run() {
+    use github_backup_types::Repository;
     use github_backup_types::starred_queue::StarredQueueItem;
     use github_backup_types::user::User;
-    use github_backup_types::Repository;
 
     let repo = Repository {
         id: 999,

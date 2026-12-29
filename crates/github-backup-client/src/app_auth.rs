@@ -35,9 +35,9 @@ use std::time::Duration;
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::rsa::KeyPair;
 use aws_lc_rs::signature::RSA_PKCS1_SHA256;
-use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine as _;
-use serde_json::{json, Value};
+use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use tokio::time::Instant;
 use zeroize::Zeroizing;
@@ -241,8 +241,8 @@ pub mod test_keys {
     use aws_lc_rs::encoding::AsDer as _;
     use aws_lc_rs::rsa::{KeyPair, KeySize};
     use aws_lc_rs::signature::KeyPair as _;
-    use base64::engine::general_purpose::STANDARD;
     use base64::Engine as _;
+    use base64::engine::general_purpose::STANDARD;
 
     /// A fresh 2048-bit key as `(PKCS#1 PEM, PKCS#8 PEM, public key DER)`.
     ///
@@ -303,7 +303,7 @@ pub mod test_keys {
 mod tests {
     use super::test_keys::generate as test_key;
     use super::*;
-    use aws_lc_rs::signature::{UnparsedPublicKey, RSA_PKCS1_2048_8192_SHA256};
+    use aws_lc_rs::signature::{RSA_PKCS1_2048_8192_SHA256, UnparsedPublicKey};
 
     fn decode_part(part: &str) -> Value {
         serde_json::from_slice(&URL_SAFE_NO_PAD.decode(part).expect("base64url")).expect("json")
@@ -328,9 +328,11 @@ mod tests {
             .expect("the signature verifies with the App's public key");
         // Any change to the signed part breaks it.
         let tampered = format!("{}.{}x", parts[0], parts[1]);
-        assert!(UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, &public)
-            .verify(tampered.as_bytes(), &signature)
-            .is_err());
+        assert!(
+            UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, &public)
+                .verify(tampered.as_bytes(), &signature)
+                .is_err()
+        );
     }
 
     #[test]

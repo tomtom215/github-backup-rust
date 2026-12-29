@@ -185,13 +185,17 @@ mod tests {
         .await
         .expect("backup_user_data");
 
-        assert!(storage
-            .get(&PathBuf::from(format!("{JSON_DIR}/starred.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{JSON_DIR}/starred.json")))
+                .is_some()
+        );
         // watched/followers/following should NOT be written
-        assert!(storage
-            .get(&PathBuf::from(format!("{JSON_DIR}/watched.json")))
-            .is_none());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{JSON_DIR}/watched.json")))
+                .is_none()
+        );
     }
 
     #[tokio::test]
@@ -213,9 +217,11 @@ mod tests {
         .await
         .expect("backup_user_data");
 
-        assert!(storage
-            .get(&PathBuf::from(format!("{JSON_DIR}/watched.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{JSON_DIR}/watched.json")))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -238,16 +244,22 @@ mod tests {
         .await
         .expect("backup_user_data");
 
-        assert!(storage
-            .get(&PathBuf::from(format!("{JSON_DIR}/followers.json")))
-            .is_some());
-        assert!(storage
-            .get(&PathBuf::from(format!("{JSON_DIR}/following.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{JSON_DIR}/followers.json")))
+                .is_some()
+        );
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{JSON_DIR}/following.json")))
+                .is_some()
+        );
         // starred/watched should NOT be written
-        assert!(storage
-            .get(&PathBuf::from(format!("{JSON_DIR}/starred.json")))
-            .is_none());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{JSON_DIR}/starred.json")))
+                .is_none()
+        );
     }
 
     #[tokio::test]
@@ -399,8 +411,10 @@ mod tests {
         .expect("not fatal");
         let whats: Vec<&str> = outcome.failed.iter().map(|(w, _)| w.as_str()).collect();
         assert_eq!(whats, ["starred repositories"]);
-        assert!(storage
-            .get(&PathBuf::from(format!("{JSON_DIR}/followers.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{JSON_DIR}/followers.json")))
+                .is_some()
+        );
     }
 }

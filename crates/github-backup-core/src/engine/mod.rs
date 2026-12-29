@@ -39,7 +39,7 @@ use github_backup_types::config::{BackupOptions, BackupTarget, OutputConfig};
 use github_backup_types::{Page, Raw, Repository};
 
 use self::incremental::{Incremental, RepoSince, RunSummary};
-use self::repo::{backup_one_repo, Refusals, RepoContext, RepoResult};
+use self::repo::{Refusals, RepoContext, RepoResult, backup_one_repo};
 use self::steps::{RunControl, Steps};
 use crate::{
     backup::{
@@ -641,12 +641,10 @@ where
             let handle = tokio::spawn(async move {
                 let _permit = permit; // released when task completes
 
-                if attempted {
-                    if let Some(ref tx) = event_tx {
-                        let _ = tx.send(EngineEvent::RepoStarted {
-                            name: repo.full_name.clone(),
-                        });
-                    }
+                if attempted && let Some(ref tx) = event_tx {
+                    let _ = tx.send(EngineEvent::RepoStarted {
+                        name: repo.full_name.clone(),
+                    });
                 }
 
                 let ctx = RepoContext {
@@ -673,9 +671,11 @@ where
                 );
 
                 match result {
-                    RepoResult::Clean => {
+                    RepoResult::Clean | RepoResult::Unvouched => {
                         task_stats.inc_backed_up();
-                        task_stats.mark_repo_clean(&repo.full_name);
+                        if result == RepoResult::Clean {
+                            task_stats.mark_repo_clean(&repo.full_name);
+                        }
                         if let Some(ref tx) = event_tx {
                             let _ = tx.send(EngineEvent::RepoCompleted {
                                 name: repo.full_name.clone(),

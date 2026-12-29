@@ -66,6 +66,7 @@
 # issues = true
 # issue_comments = true
 # issue_events = true
+# issue_relations = true   # sub-issues and blocked-by / blocking dependencies
 # pulls = true
 # pull_comments = true
 # pull_commits = true

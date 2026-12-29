@@ -88,6 +88,26 @@ pub struct NodePage {
     pub next: Option<String>,
 }
 
+/// Which side of an issue's dependencies to list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum IssueDependencies {
+    /// The issues this issue is blocked by (`dependencies/blocked_by`).
+    BlockedBy,
+    /// The issues this issue is blocking (`dependencies/blocking`).
+    Blocking,
+}
+
+impl IssueDependencies {
+    /// The last path segment of the endpoint.
+    #[must_use]
+    pub fn segment(self) -> &'static str {
+        match self {
+            Self::BlockedBy => "blocked_by",
+            Self::Blocking => "blocking",
+        }
+    }
+}
+
 /// All GitHub API operations required by the backup engine.
 ///
 /// The production implementation is [`crate::GitHubClient`]. Tests substitute
@@ -209,6 +229,26 @@ pub trait BackupClient: Send + Sync {
         repo: &'a str,
         issue_number: u64,
     ) -> BoxFuture<'a, Result<Page<IssueEvent>, ClientError>>;
+
+    /// Lists the sub-issues of an issue (`GET .../issues/{n}/sub_issues`),
+    /// as issue objects; a sub-issue may live in another repository.
+    fn list_sub_issues<'a>(
+        &'a self,
+        owner: &'a str,
+        repo: &'a str,
+        issue_number: u64,
+    ) -> BoxFuture<'a, Result<Page<Issue>, ClientError>>;
+
+    /// Lists the issues an issue depends on, or that depend on it
+    /// (`GET .../issues/{n}/dependencies/blocked_by` or `.../blocking`), as
+    /// issue objects; a dependency may live in another repository.
+    fn list_issue_dependencies<'a>(
+        &'a self,
+        owner: &'a str,
+        repo: &'a str,
+        issue_number: u64,
+        direction: IssueDependencies,
+    ) -> BoxFuture<'a, Result<Page<Issue>, ClientError>>;
 
     /// Lists the issue and pull-request conversation comments of a whole
     /// repository created or edited at or after `since` (ISO 8601).
@@ -406,7 +446,7 @@ pub trait BackupClient: Send + Sync {
 
     /// Lists teams in a GitHub organisation.
     fn list_org_teams<'a>(&'a self, org: &'a str)
-        -> BoxFuture<'a, Result<Page<Team>, ClientError>>;
+    -> BoxFuture<'a, Result<Page<Team>, ClientError>>;
 
     // ── GitHub Actions ────────────────────────────────────────────────────
 

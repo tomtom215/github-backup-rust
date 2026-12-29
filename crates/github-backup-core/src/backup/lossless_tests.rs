@@ -11,14 +11,14 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use github_backup_types::{config::BackupOptions, Branch, BranchCommit, Hook, Raw, Repository};
+use github_backup_types::{Branch, BranchCommit, Hook, Raw, Repository, config::BackupOptions};
 
 use crate::backup::mock_client::MockBackupClient;
 use crate::backup::{
     branches::backup_branches, hooks::backup_hooks, issue::backup_issues,
     pull_request::backup_pull_requests, release::backup_releases, repository::backup_repository,
 };
-use crate::git::{test_support::SpyGitRunner, CloneOptions};
+use crate::git::{CloneOptions, test_support::SpyGitRunner};
 use crate::storage::test_support::MemStorage;
 
 const ISSUES: &str =
@@ -160,9 +160,11 @@ async fn an_unparseable_issue_with_a_number_still_gets_its_comments_and_events()
         .expect("backup_issues");
 
     assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
-    assert!(storage
-        .get(&meta().join("issue_comments/77.json"))
-        .is_some());
+    assert!(
+        storage
+            .get(&meta().join("issue_comments/77.json"))
+            .is_some()
+    );
     assert!(storage.get(&meta().join("issue_events/77.json")).is_some());
 }
 
@@ -252,9 +254,11 @@ async fn releases_json_is_what_the_api_returned() {
 
     let served: Value = serde_json::from_str(RELEASES).expect("fixture");
     assert_eq!(written(&storage, "releases.json"), served);
-    assert!(written(&storage, "releases.json")[0]
-        .get("target_commitish")
-        .is_some());
+    assert!(
+        written(&storage, "releases.json")[0]
+            .get("target_commitish")
+            .is_some()
+    );
 }
 
 #[tokio::test]

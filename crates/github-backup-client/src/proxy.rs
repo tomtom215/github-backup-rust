@@ -203,12 +203,13 @@ fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         let hex = |b: u8| (b as char).to_digit(16);
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            if let (Some(h), Some(l)) = (hex(bytes[i + 1]), hex(bytes[i + 2])) {
-                out.push((h * 16 + l) as u8);
-                i += 3;
-                continue;
-            }
+        if bytes[i] == b'%'
+            && i + 2 < bytes.len()
+            && let (Some(h), Some(l)) = (hex(bytes[i + 1]), hex(bytes[i + 2]))
+        {
+            out.push((h * 16 + l) as u8);
+            i += 3;
+            continue;
         }
         out.push(bytes[i]);
         i += 1;
@@ -459,7 +460,7 @@ impl Service<Uri> for ProxyConnector {
                     return Err(io::Error::new(
                         io::ErrorKind::InvalidInput,
                         format!("unsupported URL scheme {other:?}"),
-                    ))
+                    ));
                 }
             };
             let port = uri.port_u16().unwrap_or(if secure { 443 } else { 80 });
@@ -553,6 +554,21 @@ async fn connect_tunnel(
     Ok(stream)
 }
 
+/// A [`rustls::ClientConfig`] builder with the crate's crypto provider
+/// (`aws-lc-rs`, the one rustls is built with here) and rustls's default
+/// protocol versions (TLS 1.2 and 1.3).
+///
+/// rustls 0.23.49 deprecated `ClientConfig::builder()` in favour of naming
+/// the provider; this is that call in one place.
+#[must_use]
+pub fn tls_config_builder() -> rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier> {
+    rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .expect("aws-lc-rs supports TLS 1.2 and 1.3")
+}
+
 /// A [`rustls::ClientConfig`] trusting the operating system's certificate
 /// store (or `SSL_CERT_FILE` / `SSL_CERT_DIR`).
 ///
@@ -571,7 +587,7 @@ pub fn native_tls_config() -> Result<rustls::ClientConfig, ClientError> {
         return Err(ClientError::Tls(msg));
     }
     root_store.add_parsable_certificates(cert_result.certs);
-    Ok(rustls::ClientConfig::builder()
+    Ok(tls_config_builder()
         .with_root_certificates(root_store)
         .with_no_client_auth())
 }
@@ -647,7 +663,7 @@ where
     /// empty CA store, `http://` allowed.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn for_tests() -> Self {
-        let tls = rustls::ClientConfig::builder()
+        let tls = tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth();
         Self::new(ProxySettings::default(), tls, true)
@@ -670,16 +686,15 @@ where
     ) -> Result<Response<Incoming>, hyper_util::client::legacy::Error> {
         // A plain-HTTP request is handed to the proxy itself, so the proxy
         // credentials travel in the request.
-        if req.uri().scheme_str() == Some("http") {
-            if let Some(auth) = self
+        if req.uri().scheme_str() == Some("http")
+            && let Some(auth) = self
                 .settings
                 .proxy_for(req.uri())
                 .and_then(|p| p.auth_header.as_deref())
                 .and_then(|a| hyper::header::HeaderValue::from_str(a).ok())
-            {
-                req.headers_mut()
-                    .insert(hyper::header::PROXY_AUTHORIZATION, auth);
-            }
+        {
+            req.headers_mut()
+                .insert(hyper::header::PROXY_AUTHORIZATION, auth);
         }
         self.client.request(req).await
     }
@@ -767,10 +782,12 @@ mod tests {
         // Percent-encoded characters are decoded: base64("bob:p@ss")
         let p = parse_proxy_url("http://bob:p%40ss@h:1").unwrap();
         assert_eq!(p.auth_header.as_deref(), Some("Basic Ym9iOnBAc3M="));
-        assert!(parse_proxy_url("http://proxy.example.com:3128")
-            .unwrap()
-            .auth_header
-            .is_none());
+        assert!(
+            parse_proxy_url("http://proxy.example.com:3128")
+                .unwrap()
+                .auth_header
+                .is_none()
+        );
     }
 
     #[test]
@@ -868,7 +885,7 @@ mod tests {
             .iter()
             .map(|(k, v)| ((*k).to_string(), v.clone()))
             .collect();
-        let tls = rustls::ClientConfig::builder()
+        let tls = tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth();
         ProxyClient::new(
@@ -941,7 +958,7 @@ mod tests {
 
     #[tokio::test]
     async fn https_only_clients_refuse_plain_http() {
-        let tls = rustls::ClientConfig::builder()
+        let tls = tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth();
         let c = ProxyClient::new(

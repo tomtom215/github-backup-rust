@@ -57,6 +57,7 @@ fn scopes_for(opts: &BackupOptions) -> BTreeSet<&'static str> {
         || opts.issues
         || opts.issue_comments
         || opts.issue_events
+        || opts.issue_relations
         || opts.pulls
         || opts.pull_comments
         || opts.pull_commits
@@ -145,8 +146,8 @@ pub fn render_recommendation(args: &Args) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::test_support::parse;
     use crate::cli::Args;
+    use crate::cli::test_support::parse;
 
     fn args(extra: &[&str]) -> Args {
         let mut argv = vec!["github-backup", "octocat", "--token", "ghp_x"];

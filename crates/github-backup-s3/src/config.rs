@@ -193,7 +193,9 @@ fn validate_bucket(bucket: &str) -> Result<(), S3Error> {
         return bad("it is empty");
     }
     if bucket.contains("://") || bucket.starts_with("s3:") {
-        return bad("pass only the bucket name, not a URL (for example `my-backups`, not `s3://my-backups`)");
+        return bad(
+            "pass only the bucket name, not a URL (for example `my-backups`, not `s3://my-backups`)",
+        );
     }
     if bucket.contains('/') {
         return bad("it contains `/`; put key prefixes in --s3-prefix instead");
@@ -263,7 +265,7 @@ pub(crate) fn parse_endpoint(raw: &str) -> Result<ParsedEndpoint, S3Error> {
         _ => {
             return Err(S3Error::InvalidEndpoint(format!(
                 "{raw:?} must start with https:// or http://"
-            )))
+            )));
         }
     };
     let authority = uri.authority().ok_or_else(|| {
@@ -411,25 +413,28 @@ mod tests {
     fn validate_rejects_empty_credentials() {
         let mut cfg = sample();
         cfg.access_key_id = "  ".to_string();
-        assert!(cfg
-            .validate()
-            .unwrap_err()
-            .to_string()
-            .contains("access key id"));
+        assert!(
+            cfg.validate()
+                .unwrap_err()
+                .to_string()
+                .contains("access key id")
+        );
         let mut cfg = sample();
         cfg.secret_access_key = String::new();
-        assert!(cfg
-            .validate()
-            .unwrap_err()
-            .to_string()
-            .contains("secret access key"));
+        assert!(
+            cfg.validate()
+                .unwrap_err()
+                .to_string()
+                .contains("secret access key")
+        );
         let mut cfg = sample();
         cfg.session_token = Some(String::new());
-        assert!(cfg
-            .validate()
-            .unwrap_err()
-            .to_string()
-            .contains("session token"));
+        assert!(
+            cfg.validate()
+                .unwrap_err()
+                .to_string()
+                .contains("session token")
+        );
     }
 
     #[test]

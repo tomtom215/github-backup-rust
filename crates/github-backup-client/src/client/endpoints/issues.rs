@@ -8,6 +8,7 @@
 
 use github_backup_types::{Issue, IssueComment, IssueEvent, Page};
 
+use crate::api_client::IssueDependencies;
 use crate::error::ClientError;
 
 use super::super::{GitHubClient, PER_PAGE};
@@ -77,6 +78,50 @@ impl GitHubClient {
         let api = self.api();
         let url =
             format!("{api}/repos/{owner}/{repo}/issues/{issue_number}/events?per_page={PER_PAGE}");
+        self.get_all_pages(&url).await
+    }
+
+    /// Lists the sub-issues of an issue (`GET .../issues/{n}/sub_issues`).
+    ///
+    /// The elements are issue objects, possibly of other repositories.  An
+    /// issue without sub-issues answers an empty list.
+    ///
+    /// # Errors
+    ///
+    /// Propagates [`ClientError`] on network, TLS, or API errors.
+    pub async fn list_sub_issues(
+        &self,
+        owner: &str,
+        repo: &str,
+        issue_number: u64,
+    ) -> Result<Page<Issue>, ClientError> {
+        let api = self.api();
+        let url = format!(
+            "{api}/repos/{owner}/{repo}/issues/{issue_number}/sub_issues?per_page={PER_PAGE}"
+        );
+        self.get_all_pages(&url).await
+    }
+
+    /// Lists the issues an issue is blocked by, or is blocking
+    /// (`GET .../issues/{n}/dependencies/blocked_by` or `.../blocking`).
+    ///
+    /// The elements are issue objects, possibly of other repositories.
+    ///
+    /// # Errors
+    ///
+    /// Propagates [`ClientError`] on network, TLS, or API errors.
+    pub async fn list_issue_dependencies(
+        &self,
+        owner: &str,
+        repo: &str,
+        issue_number: u64,
+        direction: IssueDependencies,
+    ) -> Result<Page<Issue>, ClientError> {
+        let api = self.api();
+        let segment = direction.segment();
+        let url = format!(
+            "{api}/repos/{owner}/{repo}/issues/{issue_number}/dependencies/{segment}?per_page={PER_PAGE}"
+        );
         self.get_all_pages(&url).await
     }
 

@@ -9,8 +9,8 @@ use std::fmt::Write as _;
 use serde_json::Value;
 
 use super::repo::badges;
-use super::{parallel, Summary};
-use crate::html::{esc, plural, time, Page};
+use super::{Summary, parallel};
+use crate::html::{Page, esc, plural, time};
 use crate::json::{self, flag, s, st, text_of, u};
 use crate::markdown::{self, Links};
 use crate::site::{RenderError, Site};
@@ -139,7 +139,7 @@ fn index(site: &Site, repos: &[Summary], sections: &[(String, String)]) -> Resul
 
 /// A link to an `http(s)` URL from the backup, or just the text.
 fn ext_link(url: Option<&str>, text: &str) -> String {
-    match url.filter(|u| u.starts_with("https://") || u.starts_with("http://")) {
+    match url.filter(|u| crate::html::is_web_url(u)) {
         Some(u) => format!("<a href=\"{}\">{}</a>", esc(u), esc(text)),
         None => esc(text),
     }
@@ -289,12 +289,15 @@ fn gists(site: &Site) -> Result<Option<usize>, RenderError> {
             .get("files")
             .and_then(Value::as_object)
             .map_or(0, |f| f.len());
-        let _ =
-            writeln!(
+        let _ = writeln!(
             b,
             "<li><a href=\"gists/{id}.html\">{}</a> {}<div class=\"meta\">{} by {} · {}</div></li>",
             esc(&name_of(g)),
-            if flag(g, "/public") { "" } else { "<span class=\"badge\">secret</span>" },
+            if flag(g, "/public") {
+                ""
+            } else {
+                "<span class=\"badge\">secret</span>"
+            },
             plural(files, "file", "files"),
             esc(s(g, "/owner/login").unwrap_or("ghost")),
             s(g, "/created_at").map(time).unwrap_or_default(),

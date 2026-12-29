@@ -41,8 +41,8 @@
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
@@ -56,12 +56,12 @@ use hyper_util::client::legacy::Client;
 use hyper_util::rt::TokioExecutor;
 use tracing::{debug, info, warn};
 
-use crate::config::{parse_endpoint, S3Config};
+use crate::config::{S3Config, parse_endpoint};
 #[cfg(test)]
 use crate::encoding::encode_path;
 use crate::encoding::{percent_decode, request_query, xml_tag, xml_tags};
-use crate::error::{error_chain, ApiError, S3Error};
-use crate::signing::{sha256_hex, SignedRequest, Signer, SigningInput};
+use crate::error::{ApiError, S3Error, error_chain};
+use crate::signing::{SignedRequest, Signer, SigningInput, sha256_hex};
 
 const USER_AGENT: &str = concat!("github-backup-rust/", env!("CARGO_PKG_VERSION"));
 
@@ -503,11 +503,7 @@ impl Target {
     }
 
     fn scheme(&self) -> &'static str {
-        if self.https {
-            "https"
-        } else {
-            "http"
-        }
+        if self.https { "https" } else { "http" }
     }
 }
 
@@ -718,7 +714,7 @@ impl S3Client {
                     return Err(S3Error::InvalidResponse(
                         "a truncated ListObjectsV2 page carried no new continuation token"
                             .to_string(),
-                    ))
+                    ));
                 }
             }
         }
@@ -1105,7 +1101,9 @@ impl S3Client {
             .await
             .ok_or_else(timeout)??;
         let (parts, body) = response.into_parts();
-        let body = read_body(body, idle).await.ok_or_else(timeout)??;
+        let body = read_body(body, &progress, idle)
+            .await
+            .ok_or_else(timeout)??;
         Ok(RawResponse {
             status: parts.status.as_u16(),
             headers: parts.headers,
@@ -1192,17 +1190,32 @@ impl S3Client {
     }
 }
 
-/// Reads a response body (bounded in size and by the idle timeout).
-async fn read_body(body: Incoming, idle: Duration) -> Option<Result<Bytes, S3Error>> {
-    let collected =
-        tokio::time::timeout(idle, Limited::new(body, MAX_RESPONSE_BYTES).collect()).await;
-    match collected {
-        Err(_) => None,
-        Ok(Ok(collected)) => Some(Ok(collected.to_bytes())),
-        Ok(Err(error)) => Some(Err(S3Error::Transport {
-            message: error_chain(&*error),
-            connect: false,
-        })),
+/// Reads a response body, bounded in size and by the idle timeout: every
+/// frame counts as progress, so a large object that keeps arriving slowly is
+/// read to the end, and `None` means no frame arrived for `idle`.
+async fn read_body(
+    body: Incoming,
+    progress: &Progress,
+    idle: Duration,
+) -> Option<Result<Bytes, S3Error>> {
+    let mut body = Limited::new(body, MAX_RESPONSE_BYTES);
+    let mut collected = Vec::new();
+    loop {
+        match with_idle_timeout(body.frame(), progress, idle).await? {
+            None => return Some(Ok(Bytes::from(collected))),
+            Some(Ok(frame)) => {
+                if let Ok(data) = frame.into_data() {
+                    collected.extend_from_slice(&data);
+                }
+                progress.touch();
+            }
+            Some(Err(error)) => {
+                return Some(Err(S3Error::Transport {
+                    message: error_chain(&*error),
+                    connect: false,
+                }));
+            }
+        }
     }
 }
 
@@ -1230,10 +1243,10 @@ fn build_http_client(
     let tls = match github_backup_client::native_tls_config() {
         Ok(tls) => tls,
         Err(github_backup_client::ClientError::Tls(why)) if needs_tls => {
-            return Err(S3Error::Tls(why))
+            return Err(S3Error::Tls(why));
         }
         Err(e) if needs_tls => return Err(S3Error::Tls(e.to_string())),
-        Err(_) => rustls::ClientConfig::builder()
+        Err(_) => github_backup_client::tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth(),
     };
@@ -1606,18 +1619,26 @@ mod tests {
 
     #[test]
     fn metadata_names_and_values_are_validated() {
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("Upper", "x")])
-            .is_err());
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("ok", "line\nbreak")])
-            .is_err());
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("ok", " padded ")])
-            .is_err());
-        assert!(RequestSpec::new("PutObject", Method::PUT)
-            .user_metadata(&[("ok", "fine-value_1")])
-            .is_ok());
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("Upper", "x")])
+                .is_err()
+        );
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("ok", "line\nbreak")])
+                .is_err()
+        );
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("ok", " padded ")])
+                .is_err()
+        );
+        assert!(
+            RequestSpec::new("PutObject", Method::PUT)
+                .user_metadata(&[("ok", "fine-value_1")])
+                .is_ok()
+        );
     }
 
     #[test]
@@ -1695,6 +1716,72 @@ mod tests {
         };
         let result = with_idle_timeout(work, &progress, Duration::from_millis(200)).await;
         assert_eq!(result, Some("done"));
+    }
+
+    /// A response body is read as long as frames keep arriving: ten chunks
+    /// 60 ms apart against a 200 ms idle timeout total 600 ms and succeed;
+    /// a body that stops moving times out.
+    #[tokio::test]
+    async fn a_slow_but_moving_response_body_is_read_to_the_end() {
+        use tokio::io::AsyncWriteExt;
+
+        async fn serve(chunks: usize, gap: Duration, then_stall: bool) -> u16 {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let port = listener.local_addr().unwrap().port();
+            tokio::spawn(async move {
+                let (mut s, _) = listener.accept().await.unwrap();
+                let mut buf = vec![0u8; 64 * 1024];
+                let _ = tokio::io::AsyncReadExt::read(&mut s, &mut buf).await;
+                let _ = s
+                    .write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n")
+                    .await;
+                for _ in 0..chunks {
+                    tokio::time::sleep(gap).await;
+                    let _ = s.write_all(b"5\r\nhello\r\n").await;
+                }
+                if then_stall {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                }
+                let _ = s.write_all(b"0\r\n\r\n").await;
+                let _ = s.shutdown().await;
+            });
+            port
+        }
+
+        async fn fetch(port: u16) -> Incoming {
+            let stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
+                .await
+                .unwrap();
+            let (mut sender, conn) =
+                hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(stream))
+                    .await
+                    .unwrap();
+            tokio::spawn(conn);
+            let request = hyper::Request::get(format!("http://127.0.0.1:{port}/k"))
+                .header("host", "127.0.0.1")
+                .body(http_body_util::Empty::<Bytes>::new())
+                .unwrap();
+            sender.send_request(request).await.unwrap().into_body()
+        }
+
+        let idle = Duration::from_millis(200);
+        let body = fetch(serve(10, Duration::from_millis(60), false).await).await;
+        let started = Instant::now();
+        let bytes = read_body(body, &Progress::new(), idle)
+            .await
+            .expect("no timeout while frames arrive")
+            .expect("no transport error");
+        assert_eq!(bytes.len(), 50);
+        assert!(
+            started.elapsed() >= Duration::from_millis(500),
+            "{:?}",
+            started.elapsed()
+        );
+
+        let body = fetch(serve(2, Duration::from_millis(10), true).await).await;
+        let started = Instant::now();
+        assert!(read_body(body, &Progress::new(), idle).await.is_none());
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 
     #[test]

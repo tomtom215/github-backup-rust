@@ -37,8 +37,8 @@ use url::Url;
 
 use crate::proxy::ProxyClient;
 
-use github_backup_types::config::Credential;
 use github_backup_types::Page;
+use github_backup_types::config::Credential;
 
 use crate::decode::extend_page;
 use crate::error::ClientError;
@@ -622,11 +622,15 @@ impl GitHubClient {
                     continue;
                 }
             };
-            if call.graphql {
-                if let Some(limit) = rate_limit::classify_graphql(&headers, &body, unix_now()) {
-                    self.hold_for_rate_limit(limit, &mut attempts, call.url, 200)?;
-                    continue;
-                }
+            if call.graphql
+                && let Some(limit) = rate_limit::classify_graphql(
+                    &headers,
+                    &body,
+                    rate_limit::now_for(&headers, unix_now()),
+                )
+            {
+                self.hold_for_rate_limit(limit, &mut attempts, call.url, 200)?;
+                continue;
             }
             return Ok((body, headers));
         }
@@ -721,8 +725,12 @@ impl GitHubClient {
                 continue;
             }
 
-            if let Some(limit) = rate_limit::classify(status.as_u16(), &headers, &body, unix_now())
-            {
+            if let Some(limit) = rate_limit::classify(
+                status.as_u16(),
+                &headers,
+                &body,
+                rate_limit::now_for(&headers, unix_now()),
+            ) {
                 self.hold_for_rate_limit(limit, attempts, &url, status.as_u16())?;
                 continue;
             }

@@ -126,6 +126,7 @@ workflow run history.
 | `--issues` | Issue list.  Pull requests appear in it too. |
 | `--issue-comments` | Comments of every issue **and pull request**. |
 | `--issue-events` | Events of every issue **and pull request**. |
+| `--issue-relations` | Sub-issues and blocked-by / blocking dependencies of every issue (`issue_relations/<n>.json`). |
 | `--pulls` | Pull request list. |
 | `--pull-comments` | Inline review comments, per pull request. |
 | `--pull-commits` | Commit list, per pull request (GitHub returns at most 250). |
@@ -399,7 +400,7 @@ network access.  Supported shells: `bash`, `zsh`, `fish`, `powershell`,
 | `1` | The run could not be carried out: bad configuration or arguments that the tool detects itself, rejected credentials, the repository list could not be fetched, another run holds the lock, the disk is full, a failed `--verify`, `--doctor`, `--decrypt` or `--render-html`, or a restore that could not start. |
 | `2` | Usage error reported by the argument parser (unknown flag, missing value, conflicting flags). |
 | `3` | The run finished but something could not be backed up: a repository, an issue list, an S3 upload, a mirror push, the manifest.  The backup is **incomplete**.  Re-running retries only what failed.  `--restore` also exits `3` when some items could not be restored, and `--render-html` when some backup files could not be read. |
-| `130` / `143` | Interrupted by `SIGINT` / `SIGTERM`, during the backup or the post-processing (mirror push, S3 sync, notification).  The history, `--report` and metrics are still written, marked unsuccessful, and the webhook is told `interrupted`.  With `--every`, a signal while waiting for the next run exits `0`. |
+| `130` / `143` | Interrupted by `SIGINT` / `SIGTERM`, during the backup or the post-processing (mirror push, S3 sync).  The history, `--report` and metrics are still written, marked unsuccessful, and the webhook is told `interrupted`.  A signal that arrives while the notification itself is being sent finds the history, report and metrics already written with the run's real outcome; the notification may not arrive.  With `--every`, a signal while waiting for the next run exits `0`. |
 | `64` | Container entrypoint only: refused a malformed `UMASK`, or a `BACKUP_MODE` that does not start with `--`. |
 
 Failures never stop the rest of the run: a repository that cannot be cloned

@@ -14,11 +14,11 @@
 //! run is labelled INCOMPLETE as soon as the first failure is known.
 
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::{Modifier, Style},
     text::{Line, Span},
     widgets::{Block, Borders, Gauge, List, ListItem, ListState, Paragraph, Wrap},
-    Frame,
 };
 
 use super::util::{fit, hint_lines, one_line};
@@ -245,19 +245,19 @@ fn repo_list_item(entry: &RepoEntry, width: usize) -> ListItem<'_> {
 
     // For failed repos, append the reason so the operator can see what went
     // wrong without leaving the TUI.
-    if entry.status == RepoStatus::Error {
-        if let Some(ref msg) = entry.error {
-            let name = fit(short_name, room);
-            let left = room.saturating_sub(name.chars().count() + 2);
-            let mut spans = vec![Span::styled(icon, style), Span::styled(name, style)];
-            if left >= 4 {
-                spans.push(Span::styled(
-                    format!(": {}", fit(&one_line(msg), left)),
-                    theme::DIM,
-                ));
-            }
-            return ListItem::new(Line::from(spans));
+    if entry.status == RepoStatus::Error
+        && let Some(ref msg) = entry.error
+    {
+        let name = fit(short_name, room);
+        let left = room.saturating_sub(name.chars().count() + 2);
+        let mut spans = vec![Span::styled(icon, style), Span::styled(name, style)];
+        if left >= 4 {
+            spans.push(Span::styled(
+                format!(": {}", fit(&one_line(msg), left)),
+                theme::DIM,
+            ));
         }
+        return ListItem::new(Line::from(spans));
     }
 
     ListItem::new(Line::from(vec![

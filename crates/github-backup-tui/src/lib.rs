@@ -18,27 +18,27 @@
 //! orderly cancel-then-quit instead of killing the process in raw mode.
 //! (SIGKILL cannot be handled; nothing can restore the terminal after it.)
 
-use std::io::{stdout, IsTerminal};
+use std::io::{IsTerminal, stdout};
 use std::process::ExitCode;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use ratatui::{
+    Frame, Terminal,
     backend::CrosstermBackend,
     crossterm::{
         cursor::Show,
         event::{DisableBracketedPaste, EnableBracketedPaste, Event, KeyEventKind},
         execute,
-        terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
+        terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
     },
     layout::{Constraint, Direction, Layout, Rect},
     style::Modifier,
     text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph, Wrap},
-    Frame, Terminal,
 };
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, Layer};
+use tracing_subscriber::{Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
 use github_backup_client::GitHubClient;
 use github_backup_core::{BackupEngine, EngineEvent, FsStorage, ProcessGitRunner};
@@ -243,7 +243,7 @@ fn log_filter() -> tracing_subscriber::EnvFilter {
 fn spawn_signal_task(tx: progress::ProgressTx) {
     #[cfg(unix)]
     tokio::spawn(async move {
-        use tokio::signal::unix::{signal, SignalKind};
+        use tokio::signal::unix::{SignalKind, signal};
         let (Ok(mut term), Ok(mut hup), Ok(mut int), Ok(mut quit)) = (
             signal(SignalKind::terminate()),
             signal(SignalKind::hangup()),

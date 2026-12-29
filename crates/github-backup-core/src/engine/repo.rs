@@ -25,7 +25,7 @@ use std::sync::Mutex;
 use serde_json::Value;
 use tracing::{info, warn};
 
-use github_backup_client::BackupClient;
+use github_backup_client::{BackupClient, ClientError};
 use github_backup_types::config::{BackupOptions, CloneType, OutputConfig};
 use github_backup_types::{Raw, Repository};
 
@@ -33,7 +33,7 @@ use super::incremental::RepoSince;
 use super::steps::{RunControl, Steps};
 use crate::{
     backup::{
-        actions::backup_actions, all_json, attachments::backup_attachments,
+        Outcome, actions::backup_actions, all_json, attachments::backup_attachments,
         branches::backup_branches, collaborators::backup_collaborators,
         commit_comments::backup_commit_comments, deploy_keys::backup_deploy_keys,
         discussion::backup_discussions, environments::backup_environments, hooks::backup_hooks,
@@ -41,7 +41,7 @@ use crate::{
         merge::unchanged_since, milestones::backup_milestones, pull_request::backup_pull_requests,
         refused, release::backup_releases, repository::backup_repository,
         repository::should_include, security_advisories::backup_security_advisories,
-        topics::backup_topics, wiki::backup_wiki, Outcome,
+        topics::backup_topics, wiki::backup_wiki,
     },
     error::CoreError,
     git::{CloneOptions, GitRunner},
@@ -91,10 +91,21 @@ pub(super) enum RepoResult {
     Skipped,
     /// Every step succeeded.
     Clean,
+    /// Every step succeeded or was a tolerated refusal of a category the
+    /// incremental watermark would vouch for (issues, pull requests,
+    /// discussions): the repository counts as backed up, but the incremental
+    /// state must not advance for it, or the items changed while access was
+    /// refused would never be fetched.
+    Unvouched,
     /// At least one step failed or was not run; carries the first failure as a
     /// one-line description.
     Failed(String),
 }
+
+/// The steps whose data the incremental watermark vouches for: their listings
+/// stop at the watermark on a later run, and the per-item files of their
+/// unchanged items are kept.
+const WATERMARKED_STEPS: &[&str] = &["issues", "pull requests", "discussions"];
 
 /// What a classic token needs for most categories.
 const READ: &str = "read access to the repository; the `repo` scope for a private one";
@@ -168,6 +179,22 @@ where
     )
     .await
     .flatten();
+    // Paths were checked against the listed name; the details object is the
+    // server's and may say otherwise (a repository renamed in between, or a
+    // misbehaving server).  Its name must not become a directory name.
+    if let Some(details) = &details
+        && details.name != listed.name
+    {
+        steps.record(
+            "repository details",
+            &format!(
+                "GET /repos/{owner}/{name} answered with a repository named {:?}; \
+                     not backed up under either name (renamed? the next run lists it anew)",
+                details.name
+            ),
+        );
+        return finish(&steps);
+    }
     let repo = details.as_ref().unwrap_or(listed);
 
     let without_fetch;
@@ -285,7 +312,7 @@ where
         &listed.full_name,
         "hooks",
         ADMIN,
-        backup_hooks(client, owner, name, opts, &meta_dir, storage),
+        admin_hidden(backup_hooks(client, owner, name, opts, &meta_dir, storage)),
     )
     .await;
     category(
@@ -312,7 +339,9 @@ where
         &listed.full_name,
         "deploy keys",
         ADMIN,
-        backup_deploy_keys(client, owner, name, opts, &meta_dir, storage),
+        admin_hidden(backup_deploy_keys(
+            client, owner, name, opts, &meta_dir, storage,
+        )),
     )
     .await;
     category(
@@ -436,7 +465,11 @@ where
 
 fn finish(steps: &Steps<'_>) -> RepoResult {
     if steps.is_clean() {
-        RepoResult::Clean
+        if steps.is_vouchable() {
+            RepoResult::Clean
+        } else {
+            RepoResult::Unvouched
+        }
     } else {
         RepoResult::Failed(
             steps
@@ -484,21 +517,58 @@ async fn run_category<C, S, G, T>(
     needs: &str,
     work: impl Future<Output = Result<Option<T>, CoreError>>,
 ) -> Option<Option<T>> {
-    steps
+    /// How a category's request ended, short of a recorded failure.
+    enum Fetched<T> {
+        Value(Option<T>),
+        Absent,
+        Refused,
+    }
+    let fetched = steps
         .run(step, async {
             match work.await {
                 Err(e) if is_gone(&e) => {
                     info!(repo, step, "not available for this repository; skipping");
-                    Ok(None)
+                    Ok(Fetched::Absent)
                 }
                 Err(e) if is_forbidden(&e) => {
                     refused(ctx.opts, step, needs, e, ctx.refusals.first(step))?;
-                    Ok(None)
+                    Ok(Fetched::Refused)
                 }
-                other => other,
+                Ok(value) => Ok(Fetched::Value(value)),
+                Err(e) => Err(e),
             }
         })
-        .await
+        .await?;
+    match fetched {
+        Fetched::Value(value) => Some(value),
+        Fetched::Absent => Some(None),
+        Fetched::Refused => {
+            if WATERMARKED_STEPS.contains(&step) {
+                steps.note_refusal(step);
+            }
+            Some(None)
+        }
+    }
+}
+
+/// GitHub answers `404`, not `403`, when the token lacks admin access to a
+/// repository's webhooks or deploy keys (its documented status codes are
+/// `200`/`404` for webhooks and `200` for deploy keys; neither category can be
+/// absent from a repository that was itself readable).  The `404` is a
+/// refusal: a failure for a category that was asked for, one warning under
+/// `--all`, instead of a silently missing file.
+async fn admin_hidden<T>(work: impl Future<Output = Result<T, CoreError>>) -> Result<T, CoreError> {
+    match work.await {
+        Err(CoreError::Client(ClientError::ApiError { status: 404, body })) => {
+            Err(CoreError::Client(ClientError::ApiError {
+                status: 403,
+                body: format!(
+                    "404 Not Found (GitHub hides this from a token without admin access): {body}"
+                ),
+            }))
+        }
+        other => other,
+    }
 }
 
 /// Sets the backup of a repository aside when the repository with this name
@@ -763,15 +833,101 @@ mod tests {
     #[tokio::test]
     async fn an_absent_category_is_not_a_failure() {
         let client = MockBackupClient::new()
-            .with_error("hooks", 404)
+            .with_error("labels", 404)
             .with_error("issues", 410);
         let opts = BackupOptions {
-            hooks: true,
+            labels: true,
             issues: true,
             ..Default::default()
         };
         let fx = Fixture::new(client, opts);
         assert_eq!(fx.run(&listed(1)).await, RepoResult::Clean);
+    }
+
+    /// GitHub answers 404 for the webhooks and deploy keys of a repository
+    /// the token cannot administer.  Asked for, that is a failure naming
+    /// admin access, not a silently missing file; under `--all` it is the
+    /// same warning a 403 would be.
+    #[tokio::test]
+    async fn a_404_on_hooks_or_deploy_keys_is_a_refusal_not_an_absence() {
+        for category in ["hooks", "deploy_keys"] {
+            let client = MockBackupClient::new().with_error(category, 404);
+            let opts = BackupOptions {
+                hooks: category == "hooks",
+                deploy_keys: category == "deploy_keys",
+                ..Default::default()
+            };
+            let fx = Fixture::new(client, opts);
+            assert!(
+                matches!(fx.run(&listed(1)).await, RepoResult::Failed(_)),
+                "{category}"
+            );
+            let failures = fx.stats.failures();
+            assert_eq!(failures.len(), 1, "{category}: {failures:?}");
+            assert!(
+                failures[0].message.contains("admin access"),
+                "{category}: {}",
+                failures[0].message
+            );
+
+            let client = MockBackupClient::new().with_error(category, 404);
+            let opts = BackupOptions {
+                hooks: category == "hooks",
+                deploy_keys: category == "deploy_keys",
+                tolerate_forbidden: true,
+                ..Default::default()
+            };
+            let fx = Fixture::new(client, opts);
+            assert_eq!(fx.run(&listed(1)).await, RepoResult::Clean, "{category}");
+            assert!(fx.stats.failures().is_empty(), "{category}");
+        }
+    }
+
+    /// A tolerated refusal of a category the incremental watermark vouches
+    /// for (issues, pull requests, discussions) still counts the repository
+    /// as backed up, but not as clean: advancing the watermark would skip
+    /// the items that changed while access was refused.
+    #[tokio::test]
+    async fn a_tolerated_refusal_of_a_watermarked_category_is_unvouched() {
+        let client = MockBackupClient::new().with_error("issues", 403);
+        let opts = BackupOptions {
+            issues: true,
+            tolerate_forbidden: true,
+            ..Default::default()
+        };
+        let fx = Fixture::new(client, opts);
+        assert_eq!(fx.run(&listed(1)).await, RepoResult::Unvouched);
+        assert!(fx.stats.failures().is_empty());
+    }
+
+    /// The details object is the server's.  When it names another
+    /// repository (renamed between the listing and this request), nothing
+    /// is written under either name and the failure says so.
+    #[tokio::test]
+    async fn details_naming_another_repository_stop_the_backup() {
+        let mut renamed = repo_json(1);
+        renamed["name"] = json!("new-name");
+        renamed["full_name"] = json!("o/new-name");
+        renamed["renamed_from"] = json!("r");
+        let client = MockBackupClient::new().with_raw("repository", vec![renamed]);
+        let opts = BackupOptions {
+            repositories: true,
+            topics: true,
+            ..Default::default()
+        };
+        let fx = Fixture::new(client, opts);
+        assert!(matches!(fx.run(&listed(1)).await, RepoResult::Failed(_)));
+        let failures = fx.stats.failures();
+        assert_eq!(failures.len(), 1, "{failures:?}");
+        assert_eq!(failures[0].step, "repository details");
+        assert!(
+            failures[0].message.contains("\"new-name\""),
+            "{}",
+            failures[0].message
+        );
+        assert!(fx.git.recorded_calls().is_empty(), "nothing cloned");
+        assert!(fx.file("r/info.json").is_none());
+        assert!(fx.file("new-name/info.json").is_none());
     }
 
     /// Items a category carried on past are recorded, one failure each.
@@ -795,14 +951,15 @@ mod tests {
 
     /// GraphQL answers for discussions read like the REST statuses: a
     /// refusal fails the requested category (or is one warning under
-    /// `--all`), `NOT_FOUND` is an absent category, anything else fails.
+    /// `--all`, leaving the repository unvouched for the watermark),
+    /// `NOT_FOUND` is an absent category, anything else fails.
     #[tokio::test]
     async fn graphql_refusals_and_absences_of_discussions() {
-        for (kind, tolerate, clean) in [
-            ("FORBIDDEN", false, false),
-            ("FORBIDDEN", true, true),
-            ("NOT_FOUND", false, true),
-            ("INTERNAL", true, false),
+        for (kind, tolerate, expected) in [
+            ("FORBIDDEN", false, None),
+            ("FORBIDDEN", true, Some(RepoResult::Unvouched)),
+            ("NOT_FOUND", false, Some(RepoResult::Clean)),
+            ("INTERNAL", true, None),
         ] {
             let client = MockBackupClient::new().with_graphql_error("discussion_categories", kind);
             let opts = BackupOptions {
@@ -812,13 +969,18 @@ mod tests {
             };
             let fx = Fixture::new(client, opts);
             let result = fx.run(&listed(1)).await;
-            assert_eq!(
-                result == RepoResult::Clean,
-                clean,
-                "{kind} {tolerate}: {result:?}"
-            );
-            if !clean {
-                assert_eq!(fx.stats.failures()[0].step, "discussions");
+            match expected {
+                Some(expected) => {
+                    assert_eq!(result, expected, "{kind} {tolerate}");
+                    assert!(fx.stats.failures().is_empty(), "{kind} {tolerate}");
+                }
+                None => {
+                    assert!(
+                        matches!(result, RepoResult::Failed(_)),
+                        "{kind} {tolerate}: {result:?}"
+                    );
+                    assert_eq!(fx.stats.failures()[0].step, "discussions");
+                }
             }
         }
     }

@@ -312,9 +312,10 @@ mod tests {
         // SHA-256 always produces 32 bytes = 64 hex characters.
         let h = sha256_hex(b"abc");
         assert_eq!(h.len(), 64, "SHA-256 output must be 64 hex chars");
-        assert!(h
-            .chars()
-            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+        assert!(
+            h.chars()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        );
     }
 
     #[test]
@@ -623,9 +624,11 @@ mod tests {
             signed.signed_headers,
             "host;x-amz-content-sha256;x-amz-date;x-amz-security-token"
         );
-        assert!(signed
-            .canonical_request
-            .contains("x-amz-security-token:TOKEN/abc==\n"));
+        assert!(
+            signed
+                .canonical_request
+                .contains("x-amz-security-token:TOKEN/abc==\n")
+        );
     }
 
     #[test]

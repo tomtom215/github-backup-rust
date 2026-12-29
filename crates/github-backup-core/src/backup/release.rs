@@ -16,7 +16,7 @@ use github_backup_types::{Page, ReleaseAsset};
 
 use crate::manifest::lower_hex;
 use crate::{
-    backup::{all_json, describe_unparsed, json_str, merge::merge_and_write, Outcome},
+    backup::{Outcome, all_json, describe_unparsed, json_str, merge::merge_and_write},
     error::CoreError,
     storage::{PendingFile, Storage},
 };
@@ -225,13 +225,13 @@ async fn backup_asset(
             ),
         ));
     }
-    if let Some(expected) = &api_digest {
-        if *expected != digest {
-            return Err(integrity_error(
-                asset_path,
-                format!("sha256 is {digest} but GitHub reports {expected}"),
-            ));
-        }
+    if let Some(expected) = &api_digest
+        && *expected != digest
+    {
+        return Err(integrity_error(
+            asset_path,
+            format!("sha256 is {digest} but GitHub reports {expected}"),
+        ));
     }
 
     // Moves the finished file into place atomically; on any error above the
@@ -265,12 +265,11 @@ fn record_checksum(
     if storage.read(&paths.sidecar)?.as_deref() != Some(line.as_bytes()) {
         storage.write_bytes(&paths.sidecar, line.as_bytes())?;
     }
-    if let Some(legacy) = &paths.legacy_sidecar {
-        if storage.file_size(legacy) == Some(line.len() as u64)
-            && storage.read(legacy)?.as_deref() == Some(line.as_bytes())
-        {
-            storage.remove_file(legacy)?;
-        }
+    if let Some(legacy) = &paths.legacy_sidecar
+        && storage.file_size(legacy) == Some(line.len() as u64)
+        && storage.read(legacy)?.as_deref() == Some(line.as_bytes())
+    {
+        storage.remove_file(legacy)?;
     }
     Ok(())
 }
@@ -511,12 +510,16 @@ mod tests {
 
         run(&client, &storage).await.expect("backup");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/release_assets/v1/tool"))
-            .is_some());
-        assert!(storage
-            .get(&PathBuf::from("/meta/release_checksums/v1/tool.sha256"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/release_assets/v1/tool"))
+                .is_some()
+        );
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/release_checksums/v1/tool.sha256"))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -668,9 +671,11 @@ mod tests {
         let result = run(&client, &storage).await;
 
         assert!(result.is_err(), "the failure is still reported");
-        assert!(storage
-            .get(&PathBuf::from("/meta/release_assets/v1/bad.bin"))
-            .is_none());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/release_assets/v1/bad.bin"))
+                .is_none()
+        );
         assert_eq!(
             storage
                 .get(&PathBuf::from("/meta/release_assets/v1/good.bin"))
@@ -761,11 +766,13 @@ mod tests {
                 .expect("real asset"),
             b"asset-data"
         );
-        assert!(storage
-            .get(&PathBuf::from(
-                "/meta/release_checksums/v1/app.tar.gz.sha256"
-            ))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(
+                    "/meta/release_checksums/v1/app.tar.gz.sha256"
+                ))
+                .is_some()
+        );
     }
 
     /// A sidecar an earlier version wrote next to the asset is moved to the
@@ -829,9 +836,11 @@ mod tests {
             .await
             .expect("not fatal");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/release_assets/v1/good.bin"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/release_assets/v1/good.bin"))
+                .is_some()
+        );
         let whats: Vec<&str> = outcome.failed.iter().map(|(w, _)| w.as_str()).collect();
         assert_eq!(
             whats,

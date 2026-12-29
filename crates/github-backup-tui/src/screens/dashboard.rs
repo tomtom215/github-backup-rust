@@ -8,11 +8,11 @@
 //! actions and the key hints always stay visible.
 
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     style::Style,
     text::{Line, Span},
     widgets::{Block, Borders, List, ListItem, ListState, Paragraph},
-    Frame,
 };
 
 use super::util::{fit, fit_tail, hint_lines};

@@ -14,7 +14,7 @@ use github_backup_client::BackupClient;
 use github_backup_types::config::BackupOptions;
 
 use crate::{
-    backup::{all_json, describe_unparsed, json_u64, merge::merge_and_write, Outcome},
+    backup::{Outcome, all_json, describe_unparsed, json_u64, merge::merge_and_write},
     error::CoreError,
     storage::Storage,
 };
@@ -201,8 +201,10 @@ mod tests {
         .count;
 
         assert_eq!(count, 0);
-        assert!(storage
-            .get(&PathBuf::from("/meta/workflows.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/workflows.json"))
+                .is_some()
+        );
     }
 }

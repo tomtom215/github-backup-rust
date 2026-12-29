@@ -144,6 +144,20 @@ fn config_file_from_toml_str_empty_is_valid() {
     assert!(cfg.owner.is_none());
 }
 
+/// A parse error names the line but never quotes it: the file holds
+/// credentials and the error is logged.
+#[test]
+fn config_file_parse_errors_name_the_line_without_quoting_it() {
+    for toml in [
+        "owner = \"octocat\"\ntokn = \"ghp_secret_value\"",
+        "owner = \"octocat\"\ntoken = ghp_secret_value",
+    ] {
+        let err = ConfigFile::from_toml_str(toml).expect_err("invalid");
+        assert!(!err.contains("ghp_secret_value"), "{err}");
+        assert!(err.contains("line 2"), "{err}");
+    }
+}
+
 #[test]
 fn config_file_from_toml_str_invalid_returns_error() {
     let result = ConfigFile::from_toml_str("owner = {not a string}");

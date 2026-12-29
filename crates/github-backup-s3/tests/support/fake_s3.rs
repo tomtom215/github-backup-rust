@@ -33,8 +33,8 @@ use hyper_util::rt::TokioIo;
 use tokio::net::TcpListener;
 
 use super::sigv4_check::{
-    check_encoding, hex, sha256_hex, uri_decode, uri_encode, verify, Received, Rejection,
-    VerifyConfig,
+    Received, Rejection, VerifyConfig, check_encoding, hex, sha256_hex, uri_decode, uri_encode,
+    verify,
 };
 
 /// Whether signature problems are enforced.
@@ -608,10 +608,10 @@ async fn handle(
         body_sha256: &body_hash,
     };
     let mut rejection: Option<Rejection> = None;
-    if cfg.strict_encoding {
-        if let Err(r) = check_encoding(&rx) {
-            rejection = Some(r);
-        }
+    if cfg.strict_encoding
+        && let Err(r) = check_encoding(&rx)
+    {
+        rejection = Some(r);
     }
     if rejection.is_none() {
         let vcfg = VerifyConfig {
@@ -1027,7 +1027,7 @@ fn list_objects(shared: &Shared, cfg: &FakeConfig, p: &Parsed) -> Reply {
                         400,
                         "InvalidArgument",
                         "The continuation token provided is incorrect",
-                    )
+                    );
                 }
             }
         }
@@ -1064,13 +1064,11 @@ fn list_objects(shared: &Shared, cfg: &FakeConfig, p: &Parsed) -> Reply {
         xml.push_str("<EncodingType>url</EncodingType>");
     }
     xml.push_str(&format!("<IsTruncated>{truncated}</IsTruncated>"));
-    if truncated {
-        if let Some(last) = page.last() {
-            xml.push_str(&format!(
-                "<NextContinuationToken>{}</NextContinuationToken>",
-                hex(last.as_bytes())
-            ));
-        }
+    if truncated && let Some(last) = page.last() {
+        xml.push_str(&format!(
+            "<NextContinuationToken>{}</NextContinuationToken>",
+            hex(last.as_bytes())
+        ));
     }
     let state = shared.state();
     for key in page {

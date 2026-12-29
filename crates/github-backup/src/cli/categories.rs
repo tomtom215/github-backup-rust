@@ -24,6 +24,7 @@ const CATEGORIES: &[(&str, Switch)] = &[
     ("issues", |o| &mut o.issues),
     ("issue-comments", |o| &mut o.issue_comments),
     ("issue-events", |o| &mut o.issue_events),
+    ("issue-relations", |o| &mut o.issue_relations),
     ("pulls", |o| &mut o.pulls),
     ("pull-comments", |o| &mut o.pull_comments),
     ("pull-commits", |o| &mut o.pull_commits),

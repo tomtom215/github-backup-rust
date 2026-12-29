@@ -36,8 +36,8 @@
 
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use tokio::task::JoinSet;
 use tracing::{debug, info, warn};
@@ -50,7 +50,7 @@ use bytes::Bytes;
 
 use crate::client::{HeadOutcome, PartSource, S3Client};
 use crate::config::S3Config;
-use crate::digest::{self, digests_equal, DigestingReader, METADATA_NAME};
+use crate::digest::{self, DigestingReader, METADATA_NAME, digests_equal};
 use crate::encrypt::{self, EncryptingReader};
 use crate::error::S3Error;
 

@@ -147,9 +147,11 @@ mod tests {
         assert_eq!(nested("release/v1"), Path::new("release").join("v1"));
         let escaped = nested("../../tagdir");
         assert_eq!(escaped, Path::new("_").join("_").join("tagdir"));
-        assert!(!escaped
-            .components()
-            .any(|c| matches!(c, std::path::Component::ParentDir)));
+        assert!(
+            !escaped
+                .components()
+                .any(|c| matches!(c, std::path::Component::ParentDir))
+        );
         assert_eq!(nested("/abs/path"), Path::new("_").join("abs").join("path"));
     }
 }

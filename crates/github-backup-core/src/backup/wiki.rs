@@ -7,7 +7,7 @@ use std::path::Path;
 
 use tracing::{info, warn};
 
-use github_backup_types::{config::BackupOptions, Repository};
+use github_backup_types::{Repository, config::BackupOptions};
 
 use crate::{
     backup::repository::rewrite_host,
@@ -84,8 +84,8 @@ pub async fn backup_wiki(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::git::{test_support::SpyGitRunner, CloneOptions};
-    use github_backup_types::{config::BackupOptions, user::User, Repository};
+    use crate::git::{CloneOptions, test_support::SpyGitRunner};
+    use github_backup_types::{Repository, config::BackupOptions, user::User};
     use std::path::PathBuf;
 
     fn make_repo(has_wiki: bool) -> Repository {
@@ -254,7 +254,10 @@ mod tests {
             "fatal: detected dubious ownership in repository at '/backup/r.wiki.git'",
         ] {
             let err = wiki_with(stderr).await.expect_err(stderr);
-            assert!(matches!(err, CoreError::GitFailed { code: 128, .. }), "{err:?}");
+            assert!(
+                matches!(err, CoreError::GitFailed { code: 128, .. }),
+                "{err:?}"
+            );
         }
     }
 }

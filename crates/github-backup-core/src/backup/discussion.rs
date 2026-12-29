@@ -16,13 +16,12 @@ use serde_json::Value;
 use tracing::debug;
 
 use github_backup_client::BackupClient;
-use github_backup_types::{config::BackupOptions, Raw, Repository};
+use github_backup_types::{Raw, Repository, config::BackupOptions};
 
 use crate::{
     backup::{
-        describe_unparsed, json_str, json_u64,
+        Outcome, describe_unparsed, json_str, json_u64,
         merge::{merge_and_write, unchanged_since},
-        Outcome,
     },
     error::CoreError,
     storage::Storage,
@@ -410,9 +409,11 @@ mod tests {
             .await
             .expect("ok");
 
-        assert!(client
-            .calls()
-            .contains(&"discussion_comments:D_1".to_string()));
+        assert!(
+            client
+                .calls()
+                .contains(&"discussion_comments:D_1".to_string())
+        );
     }
 
     /// A missing comments file is fetched again even for an unchanged

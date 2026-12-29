@@ -33,9 +33,9 @@ use crate::backup::merge::unchanged_since;
 use crate::time::{format_utc, minus, parse_rfc3339};
 use tracing::{info, warn};
 
+use github_backup_types::Repository;
 use github_backup_types::backup_state::{BackupState, RunRecord};
 use github_backup_types::config::{BackupOptions, CloneType};
-use github_backup_types::Repository;
 
 /// How far before the start of a run the stored watermark is set.
 ///
@@ -359,9 +359,11 @@ mod tests {
         let state = BackupState::load(&path).expect("load").expect("state");
         let w = &state.repos["o/a"];
         assert_ne!(w.fetched_at.as_deref(), Some(w.at.as_str()));
-        assert!(one_run(&path, &git_opts(), 0, PUSHED_LONG_AGO, true)
-            .git
-            .is_some());
+        assert!(
+            one_run(&path, &git_opts(), 0, PUSHED_LONG_AGO, true)
+                .git
+                .is_some()
+        );
     }
 
     #[test]
@@ -417,9 +419,11 @@ mod tests {
             one_run(&path, &git_opts(), 1, PUSHED_LONG_AGO, true).git,
             None
         );
-        assert!(one_run(&path, &git_opts(), 0, PUSHED_LONG_AGO, true)
-            .git
-            .is_some());
+        assert!(
+            one_run(&path, &git_opts(), 0, PUSHED_LONG_AGO, true)
+                .git
+                .is_some()
+        );
     }
 
     #[test]

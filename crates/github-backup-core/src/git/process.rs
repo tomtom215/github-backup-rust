@@ -44,7 +44,7 @@ use std::io::Read;
 use std::path::Path;
 use std::process::{Child, ChildStderr, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -194,7 +194,7 @@ fn with_hints(mut stderr: String) -> String {
 fn kill_tree(child: &mut Child) {
     #[cfg(unix)]
     {
-        use nix::sys::signal::{killpg, Signal};
+        use nix::sys::signal::{Signal, killpg};
         // The child was started as the leader of a new process group (see
         // `run_git`), so its pid is the group id.
         if let Ok(pid) = i32::try_from(child.id()) {
@@ -297,11 +297,11 @@ pub(super) fn run_git(
     // We manage this repository, whoever owns it on disk (Unraid "New
     // Permissions", a restore as another uid): exactly this path is trusted,
     // never `*`.  Command-line config counts as protected configuration.
-    if cwd != Path::new(".") {
-        if let Ok(real) = cwd.canonicalize() {
-            global.push("-c".into());
-            global.push(format!("safe.directory={}", safe_directory_value(&real)));
-        }
+    if cwd != Path::new(".")
+        && let Ok(real) = cwd.canonicalize()
+    {
+        global.push("-c".into());
+        global.push(format!("safe.directory={}", safe_directory_value(&real)));
     }
     if token.is_some() {
         global.extend(credential::config_args(url));
@@ -325,10 +325,10 @@ pub(super) fn run_git(
     if is_ssh_url(url) && !ssh_command_configured(git, cwd) {
         cmd.env("GIT_SSH_COMMAND", BATCH_SSH_COMMAND);
     }
-    if let Some(tok) = token {
-        if credential::origin(url).is_some() {
-            cmd.env(credential::TOKEN_ENV, tok);
-        }
+    if let Some(tok) = token
+        && credential::origin(url).is_some()
+    {
+        cmd.env(credential::TOKEN_ENV, tok);
     }
 
     #[cfg(unix)]

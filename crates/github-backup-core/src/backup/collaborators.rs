@@ -143,8 +143,10 @@ mod tests {
         .await
         .expect("backup_collaborators");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/collaborators.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/collaborators.json"))
+                .is_some()
+        );
     }
 }

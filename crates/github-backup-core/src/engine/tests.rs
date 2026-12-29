@@ -204,6 +204,37 @@ async fn a_clean_run_reports_no_failures_and_records_incremental_state() {
     assert_eq!(listed.as_array().expect("array").len(), 2);
 }
 
+/// Under `--all` a token that may not read issues gets a warning, not a
+/// failure, and the repository counts as backed up.  Its incremental
+/// watermark must still not advance: the next run with access must fetch
+/// everything that changed meanwhile.
+#[tokio::test]
+async fn a_tolerated_refusal_leaves_no_watermark_for_the_repository() {
+    let root = tempfile::tempdir().expect("tempdir");
+    let storage = MemStorage::default();
+    let git = SpyGitRunner::default();
+    let client = MockBackupClient::new()
+        .with_user_repos(vec![repo("open"), repo("sealed")])
+        .with_error("issues:sealed", 403);
+    let opts = BackupOptions {
+        tolerate_forbidden: true,
+        ..opts()
+    };
+    let engine = engine_with(client, storage.clone(), git.clone(), root.path(), opts);
+
+    let stats = engine.run(OWNER).await.expect("run");
+
+    assert!(!stats.has_failures(), "{:?}", stats.failures());
+    assert_eq!(stats.repos_backed_up(), 2);
+    let saved = state(root.path()).expect("state written after a run");
+    assert!(saved.repos.contains_key("octocat/open"));
+    assert!(
+        !saved.repos.contains_key("octocat/sealed"),
+        "no watermark for a repository whose issues were refused: {:?}",
+        saved.repos.keys().collect::<Vec<_>>()
+    );
+}
+
 #[tokio::test]
 async fn repos_json_leaves_out_what_the_options_exclude() {
     let root = tempfile::tempdir().expect("tempdir");
@@ -680,9 +711,11 @@ async fn a_repository_named_like_a_path_is_refused_not_cloned() {
         "the safe repository is still backed up"
     );
     assert_eq!(stats.failure_count(), 1, "{:?}", stats.failures());
-    assert!(stats.failures()[0]
-        .message
-        .contains("not a safe directory name"));
+    assert!(
+        stats.failures()[0]
+            .message
+            .contains("not a safe directory name")
+    );
     let urls: Vec<String> = git.recorded_calls().into_iter().map(|c| c.url).collect();
     assert_eq!(urls.len(), 1, "{urls:?}");
     assert!(urls[0].ends_with("/fine.git"));
@@ -801,9 +834,11 @@ async fn a_checkpoint_of_a_run_with_other_options_is_not_resumed() {
 
     assert_eq!(stats.repos_skipped(), 0);
     assert_eq!(git.recorded_calls().len(), 2, "a is backed up again");
-    assert!(storage
-        .get(&meta(root.path(), "a", "issues.json"))
-        .is_some());
+    assert!(
+        storage
+            .get(&meta(root.path(), "a", "issues.json"))
+            .is_some()
+    );
 
     // Concurrency does not change the work, so it does not change the print.
     let wider = engine_with(
@@ -1397,9 +1432,11 @@ async fn a_failed_run_for_the_repository_is_not_built_on() {
             .expect("issues"),
     )
     .expect("json");
-    assert!(issues
-        .as_array()
-        .expect("array")
-        .iter()
-        .any(|i| i["number"] == 7));
+    assert!(
+        issues
+            .as_array()
+            .expect("array")
+            .iter()
+            .any(|i| i["number"] == 7)
+    );
 }

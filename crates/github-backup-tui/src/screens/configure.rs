@@ -9,10 +9,10 @@
 //! always visible.
 
 use ratatui::{
+    Frame,
     layout::{Constraint, Direction, Layout, Rect},
     text::{Line, Span},
     widgets::{Block, Borders, List, ListItem, ListState, Paragraph, Tabs, Wrap},
-    Frame,
 };
 
 use super::util::{fit, fit_tail, hint_lines};
@@ -197,6 +197,10 @@ fn category_labels(cfg: &ConfigState) -> Vec<(&'static str, bool)> {
         ("Packages", cfg.packages),
         ("Commit Comments", cfg.commit_comments),
         ("Attachments", cfg.attachments),
+        (
+            "Issue Relations (sub-issues, dependencies)",
+            cfg.issue_relations,
+        ),
     ]
 }
 
@@ -519,14 +523,13 @@ fn render_field_list(frame: &mut Frame, cfg: &ConfigState, fields: &[FieldDef], 
     let list = List::new(items).highlight_style(theme::SELECTED);
     frame.render_stateful_widget(list, list_area, &mut state);
 
-    if let Some(help_area) = help_area {
-        if let Some(f) = fields.iter().find(|f| f.index == cfg.active_field) {
-            if !f.help.is_empty() {
-                frame.render_widget(
-                    Paragraph::new(Span::styled(f.help, theme::DIM)).wrap(Wrap { trim: true }),
-                    help_area,
-                );
-            }
-        }
+    if let Some(help_area) = help_area
+        && let Some(f) = fields.iter().find(|f| f.index == cfg.active_field)
+        && !f.help.is_empty()
+    {
+        frame.render_widget(
+            Paragraph::new(Span::styled(f.help, theme::DIM)).wrap(Wrap { trim: true }),
+            help_area,
+        );
     }
 }

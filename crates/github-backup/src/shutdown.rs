@@ -35,7 +35,7 @@ impl Shutdown {
     pub(crate) fn install() -> Self {
         #[cfg(unix)]
         {
-            use tokio::signal::unix::{signal, SignalKind};
+            use tokio::signal::unix::{SignalKind, signal};
             Self {
                 interrupt: signal(SignalKind::interrupt())
                     .expect("failed to install SIGINT handler"),

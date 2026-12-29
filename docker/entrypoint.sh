@@ -93,9 +93,11 @@ set -f
 # shellcheck disable=SC2086
 set -- ${GITHUB_OWNER:-} ${BACKUP_MODE:-} ${BACKUP_FLAGS:-}
 
-# Nothing set and no token: print --help so the operator can read it inside
-# the container.  With a token, no arguments back up the token's account.
-if [ "$#" -eq 0 ] && [ -z "${GITHUB_TOKEN:-}" ]; then
+# Nothing set and no credential: print --help so the operator can read it
+# inside the container.  With a credential (a token, GH_TOKEN, or a GitHub
+# App), no arguments back up the credential's account.
+if [ "$#" -eq 0 ] && [ -z "${GITHUB_TOKEN:-}" ] && [ -z "${GH_TOKEN:-}" ] \
+    && [ -z "${GITHUB_APP_ID:-}" ]; then
     exec "$BIN" --help
 fi
 

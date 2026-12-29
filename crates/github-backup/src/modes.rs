@@ -130,15 +130,15 @@ fn decrypt_file(
             input_path.display()
         )
     })?;
-    if let Some(parent) = output_path.parent() {
-        if !parent.as_os_str().is_empty() {
-            std::fs::create_dir_all(parent).map_err(|e| {
-                format!(
-                    "failed to create output directory {}: {e}",
-                    parent.display()
-                )
-            })?;
-        }
+    if let Some(parent) = output_path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        std::fs::create_dir_all(parent).map_err(|e| {
+            format!(
+                "failed to create output directory {}: {e}",
+                parent.display()
+            )
+        })?;
     }
     let tmp = github_backup_types::atomic_file::temp_path(output_path, "part");
     let result = (|| {

@@ -66,7 +66,9 @@ mod tests {
             node_id: format!("EN_{id}"),
             name: name.to_string(),
             url: format!("https://api.github.com/repos/octocat/repo/environments/{name}"),
-            html_url: format!("https://github.com/octocat/repo/deployments/activity_log?environments_filter={name}"),
+            html_url: format!(
+                "https://github.com/octocat/repo/deployments/activity_log?environments_filter={name}"
+            ),
             created_at: "2024-01-01T00:00:00Z".to_string(),
             updated_at: "2024-01-01T00:00:00Z".to_string(),
             protection_rules: vec![],
@@ -146,8 +148,10 @@ mod tests {
         .await
         .expect("backup_environments");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/environments.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/environments.json"))
+                .is_some()
+        );
     }
 }

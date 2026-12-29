@@ -18,8 +18,8 @@ use github_backup_types::config::{BackupOptions, BackupTarget};
 
 use crate::{
     backup::{
-        all_json, describe_unparsed, is_forbidden, is_gone, json_str, merge::merge_and_write,
-        refused, Outcome,
+        Outcome, all_json, describe_unparsed, is_forbidden, is_gone, json_str,
+        merge::merge_and_write, refused,
     },
     error::CoreError,
     storage::Storage,
@@ -338,9 +338,11 @@ mod tests {
             whats.contains(&"npm package team/image versions"),
             "{whats:?}"
         );
-        assert!(storage
-            .get(&PathBuf::from("/json/packages_npm.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/json/packages_npm.json"))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -386,10 +388,12 @@ mod tests {
         backup_packages(&client, "octocat", &opts(), Path::new("/json"), &storage)
             .await
             .expect("ok");
-        assert!(storage
-            .get(&PathBuf::from(
-                "/json/package_versions_container_team%2Fimage.json"
-            ))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(
+                    "/json/package_versions_container_team%2Fimage.json"
+                ))
+                .is_some()
+        );
     }
 }

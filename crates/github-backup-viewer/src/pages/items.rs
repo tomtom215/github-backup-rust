@@ -8,8 +8,8 @@ use std::fmt::Write as _;
 
 use serde_json::Value;
 
-use super::repo::{page, tabs, Tab};
-use super::{parallel, Kind, Repo};
+use super::repo::{Tab, page, tabs};
+use super::{Kind, Repo, parallel};
 use crate::html::{esc, plural, time};
 use crate::json::{self, flag, login, s, st, u};
 use crate::site::{RenderError, Site};
@@ -332,15 +332,15 @@ fn item_page(site: &Site, repo: &Repo, kind: Kind, item: &Value) -> Result<(), R
         " · {}</p>",
         plural(comments.len(), "comment", "comments")
     );
-    if kind == Kind::Pull {
-        if let (Some(head), Some(base)) = (s(item, "/head/label"), s(item, "/base/label")) {
-            let _ = writeln!(
-                b,
-                "<p class=\"meta\">Wants to merge <code>{}</code> into <code>{}</code></p>",
-                esc(head),
-                esc(base)
-            );
-        }
+    if kind == Kind::Pull
+        && let (Some(head), Some(base)) = (s(item, "/head/label"), s(item, "/base/label"))
+    {
+        let _ = writeln!(
+            b,
+            "<p class=\"meta\">Wants to merge <code>{}</code> into <code>{}</code></p>",
+            esc(head),
+            esc(base)
+        );
     }
 
     b.push_str("<dl class=\"facts\">\n");
@@ -365,7 +365,7 @@ fn item_page(site: &Site, repo: &Repo, kind: Kind, item: &Value) -> Result<(), R
     if let Some(m) = s(item, "/milestone/title") {
         let _ = writeln!(b, "<div><dt>Milestone</dt><dd>{}</dd></div>", esc(m));
     }
-    if let Some(url) = s(item, "/html_url") {
+    if let Some(url) = s(item, "/html_url").filter(|u| crate::html::is_web_url(u)) {
         let _ = writeln!(
             b,
             "<div><dt>On GitHub</dt><dd><a href=\"{0}\">{0}</a></dd></div>",
@@ -611,7 +611,7 @@ fn discussions(site: &Site, repo: &Repo) -> Result<(), RenderError> {
         if !l.is_empty() {
             let _ = write!(b, " ·{l}");
         }
-        if let Some(url) = s(d, "/url") {
+        if let Some(url) = s(d, "/url").filter(|u| crate::html::is_web_url(u)) {
             let _ = write!(b, " · <a href=\"{0}\">{0}</a>", esc(url));
         }
         b.push_str("</p>\n");

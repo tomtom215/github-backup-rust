@@ -358,7 +358,7 @@ pub struct Args {
     ///   `--repositories` `--forks` `--private` `--wikis`
     ///
     /// Issues & pull requests:
-    ///   `--issues` `--issue-comments` `--issue-events`
+    ///   `--issues` `--issue-comments` `--issue-events` `--issue-relations`
     ///   `--pulls` `--pull-comments` `--pull-commits` `--pull-reviews`
     ///
     /// Repository metadata:
@@ -385,7 +385,7 @@ pub struct Args {
     /// **Not controlled by `--all`** (output/behaviour flags):
     ///   `--lfs` `--prefer-ssh` `--prune` `--clone-type` `--concurrency`
     #[arg(help_heading = "What to back up", long, conflicts_with_all = [
-        "repositories", "issues", "issue_comments", "issue_events",
+        "repositories", "issues", "issue_comments", "issue_events", "issue_relations",
         "pulls", "pull_comments", "pull_commits", "pull_reviews",
         "labels", "milestones", "releases", "release_assets",
         "hooks", "security_advisories", "wikis",
@@ -504,6 +504,11 @@ pub struct Args {
     /// Back up issue timeline events.
     #[arg(help_heading = "What to back up", long)]
     pub issue_events: bool,
+
+    /// Back up each issue's relations: its sub-issues and the issues it is
+    /// blocked by or blocking.
+    #[arg(help_heading = "What to back up", long)]
+    pub issue_relations: bool,
 
     // ── Pull request options ───────────────────────────────────────────────
     /// Back up pull request metadata.

@@ -221,11 +221,17 @@ fn request_for(
             )
         }
         NotifyFormat::Healthchecks => {
-            let base = url.trim_end_matches('/');
+            // `/fail` goes on the path, ahead of any query (`?create=1`)
+            // or fragment.
+            let (path, tail) = match url.find(['?', '#']) {
+                Some(i) => url.split_at(i),
+                None => (url, ""),
+            };
+            let base = path.trim_end_matches('/');
             let target = if n.status == Status::Success {
-                base.to_string()
+                format!("{base}{tail}")
             } else {
-                format!("{base}/fail")
+                format!("{base}/fail{tail}")
             };
             (
                 target,
@@ -504,6 +510,29 @@ mod tests {
             .expect("request");
             assert_eq!(url, "https://hc-ping.com/uuid/fail", "{status:?}");
         }
+    }
+
+    /// healthchecks.io's auto-provisioning URLs carry a query string; `/fail`
+    /// belongs on the path before it, or a failed run pings the success URL.
+    #[test]
+    fn healthchecks_puts_fail_ahead_of_a_query_string() {
+        let failed = notification(Status::Failure, &[]);
+        let (url, _, _) = request_for(
+            NotifyFormat::Healthchecks,
+            "https://hc-ping.com/key/slug?create=1",
+            &failed,
+            "t".into(),
+        )
+        .expect("request");
+        assert_eq!(url, "https://hc-ping.com/key/slug/fail?create=1");
+        let (url, _, _) = request_for(
+            NotifyFormat::Healthchecks,
+            "https://hc-ping.com/key/slug/?create=1",
+            &notification(Status::Success, &[]),
+            "t".into(),
+        )
+        .expect("request");
+        assert_eq!(url, "https://hc-ping.com/key/slug?create=1");
     }
 
     #[test]

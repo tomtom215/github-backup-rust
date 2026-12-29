@@ -120,8 +120,10 @@ mod tests {
         .await
         .expect("ok");
 
-        assert!(storage
-            .get(&PathBuf::from(format!("{META}/security_advisories.json")))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from(format!("{META}/security_advisories.json")))
+                .is_some()
+        );
     }
 }

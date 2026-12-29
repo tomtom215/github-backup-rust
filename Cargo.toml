@@ -13,7 +13,7 @@ members = [
 
 [workspace.package]
 version       = "0.4.0"
-edition       = "2021"
+edition       = "2024"
 rust-version  = "1.89"
 authors       = ["Tom F"]
 license       = "MIT"
@@ -32,7 +32,9 @@ hyper-util = { version = "0.1", features = ["client", "client-legacy", "http1", 
 http-body-util = "0.1"
 tokio-rustls = "0.26"
 tower-service = "0.3"
-base64 = "0.22"
+# No default features: 0.23 turns on `simd-unsafe` (unsafe SIMD engines) by
+# default, and the few bytes encoded here (Basic auth, a JWT) do not need it.
+base64 = { version = "0.23", default-features = false, features = ["std"] }
 rustls = { version = "0.23", features = ["std"] }
 rustls-native-certs = "0.8"
 bytes = "1"

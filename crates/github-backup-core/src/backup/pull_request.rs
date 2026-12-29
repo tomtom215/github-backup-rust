@@ -14,9 +14,9 @@ use github_backup_types::config::BackupOptions;
 
 use crate::{
     backup::{
-        all_json, describe_unparsed, json_str, json_u64,
+        Outcome, all_json, describe_unparsed, json_str, json_u64,
         merge::{delta_base, merge_and_write, merge_values, reusable},
-        number_after, Outcome,
+        number_after,
     },
     error::CoreError,
     storage::Storage,
@@ -424,9 +424,11 @@ mod tests {
         .await
         .expect("backup_pull_requests");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/pull_comments/5.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/pull_comments/5.json"))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -453,12 +455,16 @@ mod tests {
         .await
         .expect("backup_pull_requests");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/pull_commits/3.json"))
-            .is_some());
-        assert!(storage
-            .get(&PathBuf::from("/meta/pull_reviews/3.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/pull_commits/3.json"))
+                .is_some()
+        );
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/pull_reviews/3.json"))
+                .is_some()
+        );
     }
 
     #[tokio::test]
@@ -643,9 +649,11 @@ mod tests {
         .await
         .expect("backup");
 
-        assert!(storage
-            .get(&PathBuf::from("/meta/pull_reviews/1.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/pull_reviews/1.json"))
+                .is_some()
+        );
     }
 
     fn commits(n: usize) -> Vec<serde_json::Value> {
@@ -684,9 +692,11 @@ mod tests {
         .expect("ok");
 
         assert!(outcome.failed.is_empty(), "{:?}", outcome.failed);
-        assert!(client
-            .calls()
-            .contains(&"compare_commits:abc123...abc123".to_string()));
+        assert!(
+            client
+                .calls()
+                .contains(&"compare_commits:abc123...abc123".to_string())
+        );
         let stored: serde_json::Value = serde_json::from_slice(
             &storage
                 .get(&PathBuf::from("/meta/pull_commits/1.json"))
@@ -717,9 +727,11 @@ mod tests {
         .expect("not fatal");
         assert_eq!(outcome.failed.len(), 1);
         assert!(outcome.failed[0].1.contains("250"), "{:?}", outcome.failed);
-        assert!(storage
-            .get(&PathBuf::from("/meta/pull_commits/1.json"))
-            .is_none());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/pull_commits/1.json"))
+                .is_none()
+        );
     }
 
     #[tokio::test]
@@ -747,9 +759,11 @@ mod tests {
         .expect("not fatal");
         let whats: Vec<&str> = outcome.failed.iter().map(|(w, _)| w.as_str()).collect();
         assert_eq!(whats, ["pull request #1 reviews"]);
-        assert!(storage
-            .get(&PathBuf::from("/meta/pull_reviews/2.json"))
-            .is_some());
+        assert!(
+            storage
+                .get(&PathBuf::from("/meta/pull_reviews/2.json"))
+                .is_some()
+        );
     }
 
     #[tokio::test]

@@ -17,10 +17,10 @@ use github_backup_types::{
     WorkflowRun,
 };
 
-use crate::error::ClientError;
 use crate::GitHubClient;
+use crate::error::ClientError;
 
-use super::{AssetSink, AttachmentDownload, BackupClient, BoxFuture, NodePage};
+use super::{AssetSink, AttachmentDownload, BackupClient, BoxFuture, IssueDependencies, NodePage};
 
 /// `Result` of a boxed client future.
 type Fut<'a, T> = BoxFuture<'a, Result<T, ClientError>>;
@@ -100,6 +100,36 @@ impl BackupClient for GitHubClient {
             owner,
             repo,
             issue_number,
+        ))
+    }
+
+    fn list_sub_issues<'a>(
+        &'a self,
+        owner: &'a str,
+        repo: &'a str,
+        issue_number: u64,
+    ) -> Fut<'a, Page<Issue>> {
+        Box::pin(GitHubClient::list_sub_issues(
+            self,
+            owner,
+            repo,
+            issue_number,
+        ))
+    }
+
+    fn list_issue_dependencies<'a>(
+        &'a self,
+        owner: &'a str,
+        repo: &'a str,
+        issue_number: u64,
+        direction: IssueDependencies,
+    ) -> Fut<'a, Page<Issue>> {
+        Box::pin(GitHubClient::list_issue_dependencies(
+            self,
+            owner,
+            repo,
+            issue_number,
+            direction,
         ))
     }
 

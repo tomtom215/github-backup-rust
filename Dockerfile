@@ -30,8 +30,8 @@
 
 # Base image versions: the single place to bump them.  RUST_VERSION is kept
 # equal to rust-toolchain.toml.
-ARG RUST_VERSION=1.100.0
-ARG ALPINE_VERSION=3.24
+ARG RUST_VERSION=1.101.0
+ARG ALPINE_VERSION=3.25
 # Which stage supplies /github-backup to the runtime image: `export` (compile
 # here, the default) or `prebuilt` (take it from the `binaries` build context).
 ARG BINARY_STAGE=export

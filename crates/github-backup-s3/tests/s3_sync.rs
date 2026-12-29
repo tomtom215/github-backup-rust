@@ -18,7 +18,7 @@ use std::time::Duration;
 use github_backup_s3::client::{ClientOptions, HeadOutcome, RetryPolicy};
 use github_backup_s3::config::S3Config;
 use github_backup_s3::digest;
-use github_backup_s3::sync::{sync_to_s3, FailedOperation, SyncOptions, SyncReport};
+use github_backup_s3::sync::{FailedOperation, SyncOptions, SyncReport, sync_to_s3};
 use github_backup_s3::{S3Client, S3Error};
 use support::fake_s3::{Action, FakeConfig, FakeS3, ListEncoding, Rule, SigMode};
 
@@ -344,11 +344,12 @@ async fn s3c04_object_without_digest_is_reuploaded() {
     fake.put_object("pfx/o/json/data.json", b"{}");
     let r = run_sync(&client, &cfg, dir.path(), "o/json", |o| o).await;
     assert_eq!(r.stats.uploaded, 1, "{r:?}");
-    assert!(fake
-        .object("pfx/o/json/data.json")
-        .unwrap()
-        .metadata
-        .contains_key("sha256"));
+    assert!(
+        fake.object("pfx/o/json/data.json")
+            .unwrap()
+            .metadata
+            .contains_key("sha256")
+    );
 }
 
 #[tokio::test]
@@ -411,13 +412,17 @@ async fn s3c05_keys_include_owner_and_json_and_owners_do_not_collide() {
     write(a.path(), "repos/hello/issues.json", b"alice");
     write(b.path(), "repos/hello/issues.json", b"bob!");
     write(a.path(), "alice_only.json", b"x");
-    assert!(run_sync(&client, &cfg, a.path(), "alice/json", |o| o)
+    assert!(
+        run_sync(&client, &cfg, a.path(), "alice/json", |o| o)
+            .await
+            .is_success()
+    );
+    assert!(
+        run_sync(&client, &cfg, b.path(), "bob/json", |o| o
+            .delete_stale(true))
         .await
-        .is_success());
-    assert!(run_sync(&client, &cfg, b.path(), "bob/json", |o| o
-        .delete_stale(true))
-    .await
-    .is_success());
+        .is_success()
+    );
     assert_eq!(
         fake.body_of("shared/alice/json/repos/hello/issues.json")
             .unwrap(),
@@ -530,9 +535,10 @@ async fn s3c07_delete_stale_refuses_on_empty_tree_failed_run_and_keeps_assets() 
     })
     .await;
     assert!(r.is_success(), "{r:?}");
-    assert!(fake
-        .object("p/o/json/repos/r/release_assets/v1/app.zip")
-        .is_some());
+    assert!(
+        fake.object("p/o/json/repos/r/release_assets/v1/app.zip")
+            .is_some()
+    );
     let r = run_sync(&client, &cfg, dir.path(), "o/json", |o| {
         o.delete_stale(true)
     })
@@ -569,10 +575,11 @@ async fn s3c07_unreadable_directory_blocks_deletion() {
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
     if enforced {
         assert!(!r.is_success());
-        assert!(r
-            .failures
-            .iter()
-            .any(|f| f.operation == FailedOperation::ReadLocal));
+        assert!(
+            r.failures
+                .iter()
+                .any(|f| f.operation == FailedOperation::ReadLocal)
+        );
         assert!(r.deletion_skipped.is_some());
         assert!(fake.object("p/o/json/locked/hidden.json").is_some());
     }
@@ -863,18 +870,21 @@ async fn s3c16_session_token_is_signed_and_required() {
     })
     .await;
     assert!(r.is_success(), "{r:?}");
-    assert!(fake.records().iter().all(|r| r
-        .signed_headers
-        .contains(&"x-amz-security-token".to_string())));
+    assert!(fake.records().iter().all(|r| {
+        r.signed_headers
+            .contains(&"x-amz-security-token".to_string())
+    }));
 
     // Without the token the server refuses.
     let mut no_token = cfg.clone();
     no_token.session_token = None;
     let client = S3Client::with_options(no_token, fast_options()).unwrap();
-    assert!(client
-        .put_object("p/x", &b"x"[..], "text/plain", &[])
-        .await
-        .is_err());
+    assert!(
+        client
+            .put_object("p/x", &b"x"[..], "text/plain", &[])
+            .await
+            .is_err()
+    );
 }
 
 #[test]

@@ -13,7 +13,7 @@ use tracing::{debug, info};
 
 use crate::config::GiteaConfig;
 use crate::error::MirrorError;
-use crate::http::{encode_segment, ApiHttp, Response};
+use crate::http::{ApiHttp, Response, encode_segment};
 use crate::push::verify_ours;
 use crate::runner::MirrorDestination;
 
@@ -232,7 +232,8 @@ impl MirrorDestination for GiteaClient {
 ///
 /// # Errors
 ///
-/// Returns [`MirrorError::MissingToken`] or [`MirrorError::InsecureUrl`].
+/// Returns [`MirrorError::MissingToken`], [`MirrorError::InsecureUrl`] or
+/// [`MirrorError::CredentialsInUrl`].
 pub fn check_destination(base_url: &str, token: &str) -> Result<(), MirrorError> {
     if token.trim().is_empty() {
         return Err(MirrorError::MissingToken);
@@ -243,6 +244,14 @@ pub fn check_destination(base_url: &str, token: &str) -> Result<(), MirrorError>
     if !is_https {
         return Err(MirrorError::InsecureUrl {
             url: base_url.to_owned(),
+        });
+    }
+    // `https://user:token@host/...`: the token would go on git's command line.
+    let (scheme, rest) = base_url.split_once("://").unwrap_or(("", base_url));
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    if let Some(at) = rest[..authority_end].rfind('@') {
+        return Err(MirrorError::CredentialsInUrl {
+            url: format!("{scheme}://<redacted>{}", &rest[at..]),
         });
     }
     Ok(())
@@ -296,6 +305,23 @@ mod tests {
         ));
         let err = GiteaClient::new(config("http://gitea.lan", "alice")).unwrap_err();
         assert!(matches!(err, MirrorError::InsecureUrl { .. }), "{err:?}");
+    }
+
+    /// A destination URL carrying `user:token@` would put the token on
+    /// git's command line; it is refused, and the error does not repeat it.
+    #[test]
+    fn credentials_in_the_destination_url_are_refused_and_not_repeated() {
+        let err = GiteaClient::new(config("https://alice:secret_token@gitea.lan/x", "alice"))
+            .unwrap_err();
+        let text = err.to_string();
+        assert!(
+            matches!(err, MirrorError::CredentialsInUrl { .. }),
+            "{err:?}"
+        );
+        assert!(!text.contains("secret_token"), "{text}");
+        assert!(text.contains("--mirror-token"), "{text}");
+        // An `@` in the path is not a credential.
+        assert!(check_destination("https://gitea.lan/x@y", "t").is_ok());
     }
 
     #[test]

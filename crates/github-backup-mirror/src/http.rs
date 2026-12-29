@@ -81,7 +81,7 @@ impl ApiHttp {
     /// Like [`for_tests`](Self::for_tests) with explicit proxy settings.
     #[cfg(test)]
     pub(crate) fn for_tests_via(proxy: github_backup_client::ProxySettings) -> Self {
-        let tls = rustls::ClientConfig::builder()
+        let tls = github_backup_client::tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth();
         Self {

@@ -47,7 +47,7 @@ use serde_json::Value;
 use tracing::info;
 
 use github_backup_client::ClientError;
-use github_backup_types::{config::BackupOptions, Page};
+use github_backup_types::{Page, config::BackupOptions};
 
 use crate::error::CoreError;
 

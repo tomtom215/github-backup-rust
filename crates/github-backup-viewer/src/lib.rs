@@ -37,4 +37,4 @@ mod site;
 #[cfg(test)]
 mod tests;
 
-pub use site::{render_site, RenderError, RenderOptions, RenderReport};
+pub use site::{RenderError, RenderOptions, RenderReport, render_site};

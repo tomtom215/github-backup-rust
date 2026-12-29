@@ -68,7 +68,7 @@ use github_backup_types::config::BackupOptions;
 
 use crate::manifest::lower_hex;
 use crate::{
-    backup::{json_u64, Outcome},
+    backup::{Outcome, json_u64},
     error::CoreError,
     storage::{PendingFile, Storage},
 };
@@ -463,6 +463,9 @@ enum Failure {
     Error(CoreError),
 }
 
+/// The staging name of an attachment being downloaded (see [`download`]).
+const INCOMING: &str = ".incoming.part-0-0";
+
 /// Downloads `url` into `dir`, named by its digest.
 async fn download(
     client: &impl BackupClient,
@@ -472,8 +475,10 @@ async fn download(
 ) -> Result<Stored, Failure> {
     info!(url = without_query(url), "downloading attachment");
     // The digest names the file, so the download lands at a fixed name
-    // first; a run killed in between leaves it to be overwritten next time.
-    let staging = dir.join(".incoming");
+    // first.  The name is one `atomic_file::is_temp_name` recognises, so a
+    // run killed in between leaves nothing the next run's sweep keeps (or
+    // the manifest and the S3 sync would take it for a backup file).
+    let staging = dir.join(INCOMING);
     let mut sink = CappedSink {
         file: storage.begin_write(&staging).map_err(Failure::Error)?,
         hasher: Sha256::new(),
@@ -603,6 +608,13 @@ impl AssetSink for CappedSink {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A download a killed run left behind is swept as a temporary file,
+    /// never kept as a backup file.
+    #[test]
+    fn the_staging_name_is_a_temporary_name() {
+        assert!(github_backup_types::atomic_file::is_temp_name(INCOMING));
+    }
     use crate::backup::mock_client::MockBackupClient;
     use crate::storage::test_support::MemStorage;
     use serde_json::json;
@@ -843,11 +855,17 @@ mod tests {
             index[in_release].file,
             Some(crate::manifest::sha256_hex(b"r"))
         );
-        assert!(index[LOG]
-            .file
-            .as_deref()
-            .is_some_and(|f| f.ends_with(".log")));
-        assert!(storage.get(&meta("attachments/.incoming")).is_none());
+        assert!(
+            index[LOG]
+                .file
+                .as_deref()
+                .is_some_and(|f| f.ends_with(".log"))
+        );
+        assert!(
+            storage
+                .get(&meta("attachments/.incoming.part-0-0"))
+                .is_none()
+        );
         // The stored JSON is not touched.
         assert_eq!(
             storage.get(&meta("issues.json")),
@@ -1053,7 +1071,7 @@ mod tests {
         let storage = MemStorage::default();
         let mut sink = CappedSink {
             file: storage
-                .begin_write(&meta("attachments/.incoming"))
+                .begin_write(&meta("attachments/.incoming.part-0-0"))
                 .expect("begin"),
             hasher: Sha256::new(),
             size: MAX_ATTACHMENT_BYTES - 2,

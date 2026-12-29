@@ -217,16 +217,16 @@ impl Args {
         clone_type_explicit: bool,
     ) {
         // Owner: config file wins only if CLI did not provide it.
-        if self.owner.is_none() {
-            if let Some(ref o) = cfg.owner {
-                self.owner = Some(o.clone());
-            }
+        if self.owner.is_none()
+            && let Some(ref o) = cfg.owner
+        {
+            self.owner = Some(o.clone());
         }
         // Token: CLI / env takes precedence.
-        if self.token.is_none() {
-            if let Some(ref t) = cfg.token {
-                self.token = Some(t.clone());
-            }
+        if self.token.is_none()
+            && let Some(ref t) = cfg.token
+        {
+            self.token = Some(t.clone());
         }
         // GitHub App: CLI / env takes precedence, key by key.
         if self.app_id.is_none() {
@@ -239,29 +239,29 @@ impl Args {
             self.app_installation_id = cfg.app_installation_id;
         }
         // Output dir.
-        if self.output.is_none() {
-            if let Some(ref p) = cfg.output {
-                self.output = Some(p.clone());
-            }
+        if self.output.is_none()
+            && let Some(ref p) = cfg.output
+        {
+            self.output = Some(p.clone());
         }
         // Concurrency: CLI takes precedence; config supplies the default when
         // the flag was not explicitly provided on the command line.
-        if self.concurrency.is_none() {
-            if let Some(c) = cfg.concurrency {
-                self.concurrency = Some(c);
-            }
+        if self.concurrency.is_none()
+            && let Some(c) = cfg.concurrency
+        {
+            self.concurrency = Some(c);
         }
         // api_url: CLI / env takes precedence.
-        if self.api_url.is_none() {
-            if let Some(ref u) = cfg.api_url {
-                self.api_url = Some(u.clone());
-            }
+        if self.api_url.is_none()
+            && let Some(ref u) = cfg.api_url
+        {
+            self.api_url = Some(u.clone());
         }
         // clone_host: CLI / env takes precedence.
-        if self.clone_host.is_none() {
-            if let Some(ref h) = cfg.clone_host {
-                self.clone_host = Some(h.clone());
-            }
+        if self.clone_host.is_none()
+            && let Some(ref h) = cfg.clone_host
+        {
+            self.clone_host = Some(h.clone());
         }
         // org: config activates it; CLI `--org` also activates it.
         self.org |= cfg.org.unwrap_or(false);
@@ -278,38 +278,36 @@ impl Args {
             self.prune |= cfg.prune.unwrap_or(false);
         }
         // Clone type: the config supplies it only when the command line did not.
-        if !clone_type_explicit {
-            if let Some(ref ct) = cfg.clone_type {
-                use github_backup_types::config::CloneType;
-                self.clone_type = match ct {
-                    CloneType::Mirror => crate::cli::clone_type::CliCloneType::Mirror,
-                    CloneType::Bare => crate::cli::clone_type::CliCloneType::Bare,
-                    CloneType::Full => crate::cli::clone_type::CliCloneType::Full,
-                    CloneType::Shallow(d) => crate::cli::clone_type::CliCloneType::Shallow(*d),
-                };
-            }
+        if !clone_type_explicit && let Some(ref ct) = cfg.clone_type {
+            use github_backup_types::config::CloneType;
+            self.clone_type = match ct {
+                CloneType::Mirror => crate::cli::clone_type::CliCloneType::Mirror,
+                CloneType::Bare => crate::cli::clone_type::CliCloneType::Bare,
+                CloneType::Full => crate::cli::clone_type::CliCloneType::Full,
+                CloneType::Shallow(d) => crate::cli::clone_type::CliCloneType::Shallow(*d),
+            };
         }
         // Report path: CLI takes precedence.
-        if self.report.is_none() {
-            if let Some(ref p) = cfg.report {
-                self.report = Some(p.clone());
-            }
+        if self.report.is_none()
+            && let Some(ref p) = cfg.report
+        {
+            self.report = Some(p.clone());
         }
         // Mirror destination: CLI takes precedence.
-        if self.mirror_to.is_none() {
-            if let Some(ref u) = cfg.mirror_to {
-                self.mirror_to = Some(u.clone());
-            }
+        if self.mirror_to.is_none()
+            && let Some(ref u) = cfg.mirror_to
+        {
+            self.mirror_to = Some(u.clone());
         }
-        if self.mirror_token.is_none() {
-            if let Some(ref t) = cfg.mirror_token {
-                self.mirror_token = Some(t.clone());
-            }
+        if self.mirror_token.is_none()
+            && let Some(ref t) = cfg.mirror_token
+        {
+            self.mirror_token = Some(t.clone());
         }
-        if self.mirror_owner.is_none() {
-            if let Some(ref o) = cfg.mirror_owner {
-                self.mirror_owner = Some(o.clone());
-            }
+        if self.mirror_owner.is_none()
+            && let Some(ref o) = cfg.mirror_owner
+        {
+            self.mirror_owner = Some(o.clone());
         }
         if self.mirror_type.is_none() {
             self.mirror_type = cfg.mirror_type;
@@ -324,35 +322,35 @@ impl Args {
             self.mirror_public |= cfg.mirror_public.unwrap_or(false);
         }
         // S3 storage: CLI takes precedence.
-        if self.s3_bucket.is_none() {
-            if let Some(ref b) = cfg.s3_bucket {
-                self.s3_bucket = Some(b.clone());
-            }
+        if self.s3_bucket.is_none()
+            && let Some(ref b) = cfg.s3_bucket
+        {
+            self.s3_bucket = Some(b.clone());
         }
-        if self.s3_region.is_none() {
-            if let Some(ref r) = cfg.s3_region {
-                self.s3_region = Some(r.clone());
-            }
+        if self.s3_region.is_none()
+            && let Some(ref r) = cfg.s3_region
+        {
+            self.s3_region = Some(r.clone());
         }
-        if self.s3_prefix.is_none() {
-            if let Some(ref p) = cfg.s3_prefix {
-                self.s3_prefix = Some(p.clone());
-            }
+        if self.s3_prefix.is_none()
+            && let Some(ref p) = cfg.s3_prefix
+        {
+            self.s3_prefix = Some(p.clone());
         }
-        if self.s3_endpoint.is_none() {
-            if let Some(ref e) = cfg.s3_endpoint {
-                self.s3_endpoint = Some(e.clone());
-            }
+        if self.s3_endpoint.is_none()
+            && let Some(ref e) = cfg.s3_endpoint
+        {
+            self.s3_endpoint = Some(e.clone());
         }
-        if self.s3_access_key.is_none() {
-            if let Some(ref k) = cfg.s3_access_key {
-                self.s3_access_key = Some(k.clone());
-            }
+        if self.s3_access_key.is_none()
+            && let Some(ref k) = cfg.s3_access_key
+        {
+            self.s3_access_key = Some(k.clone());
         }
-        if self.s3_secret_key.is_none() {
-            if let Some(ref s) = cfg.s3_secret_key {
-                self.s3_secret_key = Some(s.clone());
-            }
+        if self.s3_secret_key.is_none()
+            && let Some(ref s) = cfg.s3_secret_key
+        {
+            self.s3_secret_key = Some(s.clone());
         }
         self.s3_include_assets |= cfg.s3_include_assets.unwrap_or(false);
         // Boolean categories: config activates them, CLI can also activate.
@@ -360,6 +358,7 @@ impl Args {
         self.issues |= cfg.issues.unwrap_or(false);
         self.issue_comments |= cfg.issue_comments.unwrap_or(false);
         self.issue_events |= cfg.issue_events.unwrap_or(false);
+        self.issue_relations |= cfg.issue_relations.unwrap_or(false);
         self.pulls |= cfg.pulls.unwrap_or(false);
         self.pull_comments |= cfg.pull_comments.unwrap_or(false);
         self.pull_commits |= cfg.pull_commits.unwrap_or(false);
@@ -407,10 +406,10 @@ impl Args {
             self.exclude_repos.extend(patterns.iter().cloned());
         }
         // Since: CLI takes precedence; config supplies default.
-        if self.since.is_none() {
-            if let Some(ref s) = cfg.since {
-                self.since = Some(s.clone());
-            }
+        if self.since.is_none()
+            && let Some(ref s) = cfg.since
+        {
+            self.since = Some(s.clone());
         }
     }
 
@@ -439,6 +438,7 @@ impl Args {
             issues: self.issues,
             issue_comments: self.issue_comments,
             issue_events: self.issue_events,
+            issue_relations: self.issue_relations,
             pulls: self.pulls,
             pull_comments: self.pull_comments,
             pull_commits: self.pull_commits,
