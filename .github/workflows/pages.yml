@@ -29,7 +29,7 @@ jobs:
         # Same versions as the `book` job in ci.yml.  book.toml enables
         # [output.linkcheck], so mdbook-linkcheck must be installed or the
         # build fails with "The command `mdbook-linkcheck` wasn't found".
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: mdbook@0.4.52,mdbook-linkcheck@0.7.7
 
@@ -40,7 +40,7 @@ jobs:
         # With the linkcheck backend enabled, mdBook emits each backend into
         # its own subdirectory (docs/book/html/ for HTML, docs/book/linkcheck/
         # for the link-check report). Publish only the HTML tree.
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: docs/book/html/
 

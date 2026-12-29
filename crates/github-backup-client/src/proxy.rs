@@ -553,6 +553,21 @@ async fn connect_tunnel(
     Ok(stream)
 }
 
+/// A [`rustls::ClientConfig`] builder with the crate's crypto provider
+/// (`aws-lc-rs`, the one rustls is built with here) and rustls's default
+/// protocol versions (TLS 1.2 and 1.3).
+///
+/// rustls 0.23.49 deprecated `ClientConfig::builder()` in favour of naming
+/// the provider; this is that call in one place.
+#[must_use]
+pub fn tls_config_builder() -> rustls::ConfigBuilder<rustls::ClientConfig, rustls::WantsVerifier> {
+    rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .expect("aws-lc-rs supports TLS 1.2 and 1.3")
+}
+
 /// A [`rustls::ClientConfig`] trusting the operating system's certificate
 /// store (or `SSL_CERT_FILE` / `SSL_CERT_DIR`).
 ///
@@ -571,7 +586,7 @@ pub fn native_tls_config() -> Result<rustls::ClientConfig, ClientError> {
         return Err(ClientError::Tls(msg));
     }
     root_store.add_parsable_certificates(cert_result.certs);
-    Ok(rustls::ClientConfig::builder()
+    Ok(tls_config_builder()
         .with_root_certificates(root_store)
         .with_no_client_auth())
 }
@@ -647,7 +662,7 @@ where
     /// empty CA store, `http://` allowed.
     #[cfg(any(test, feature = "test-support"))]
     pub(crate) fn for_tests() -> Self {
-        let tls = rustls::ClientConfig::builder()
+        let tls = tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth();
         Self::new(ProxySettings::default(), tls, true)
@@ -868,7 +883,7 @@ mod tests {
             .iter()
             .map(|(k, v)| ((*k).to_string(), v.clone()))
             .collect();
-        let tls = rustls::ClientConfig::builder()
+        let tls = tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth();
         ProxyClient::new(
@@ -941,7 +956,7 @@ mod tests {
 
     #[tokio::test]
     async fn https_only_clients_refuse_plain_http() {
-        let tls = rustls::ClientConfig::builder()
+        let tls = tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth();
         let c = ProxyClient::new(

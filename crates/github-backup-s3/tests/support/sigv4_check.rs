@@ -314,7 +314,7 @@ pub fn check_encoding(rx: &Received<'_>) -> Result<(), Rejection> {
         r.signature_class = false;
         r
     };
-    let canon_path = canonical_uri(rx.raw_path).map_err(&bad)?;
+    let canon_path = canonical_uri(rx.raw_path).map_err(bad)?;
     if canon_path != rx.raw_path {
         return Err(bad(format!(
             "request path is not canonically percent-encoded: sent {:?}, canonical form {:?}",
@@ -324,7 +324,7 @@ pub fn check_encoding(rx: &Received<'_>) -> Result<(), Rejection> {
     for part in rx.raw_query.split('&').filter(|p| !p.is_empty()) {
         let (name, value) = part.split_once('=').unwrap_or((part, ""));
         for piece in [name, value] {
-            let canon = uri_encode(&uri_decode(piece).map_err(&bad)?, false);
+            let canon = uri_encode(&uri_decode(piece).map_err(bad)?, false);
             if canon != piece {
                 return Err(bad(format!(
                     "query component {piece:?} is not canonically percent-encoded (expected {canon:?})"

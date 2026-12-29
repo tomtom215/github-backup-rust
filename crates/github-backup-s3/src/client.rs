@@ -1233,7 +1233,7 @@ fn build_http_client(
             return Err(S3Error::Tls(why))
         }
         Err(e) if needs_tls => return Err(S3Error::Tls(e.to_string())),
-        Err(_) => rustls::ClientConfig::builder()
+        Err(_) => github_backup_client::tls_config_builder()
             .with_root_certificates(rustls::RootCertStore::empty())
             .with_no_client_auth(),
     };
